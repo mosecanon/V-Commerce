@@ -644,3 +644,65 @@ select option,
 [data-theme="dark"] .sidebar .sidebar-logo .logo-white {
   display: block !important;
 }
+
+/* ===================================================================
+   DARK MODE ICON VISIBILITY PASS
+   Grey-on-dark icons were invisible in dark mode: header dropdown
+   pill chevrons (border #646B72), .form-select chevron (#6b7280 on a
+   now-dark field), Select2 arrows (#888), native select arrows,
+   date/time picker indicators and modal close (x) buttons.
+   =================================================================== */
+
+/* Native controls (select arrows, scrollbars, date pickers) go dark */
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Header company/branch pill chevrons + header dropdown carets */
+[data-theme="dark"] .user-menu.nav > li > a.select-store .user-info:after,
+[data-theme="dark"] .header .has-arrow .dropdown-toggle:after {
+  border-color: #D8DFEE !important;
+}
+[data-theme="dark"] .header .dropdown-toggle::after {
+  border-top-color: #D8DFEE !important;
+}
+[data-theme="dark"] .header .dropup .dropdown-toggle::after {
+  border-bottom-color: #D8DFEE !important;
+}
+
+/* Bootstrap select chevron: light stroke on dark fields */
+[data-theme="dark"] .form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23D8DFEE' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 1.25rem !important;
+}
+
+/* Select2 dropdown arrows (CSS triangles, #888 in plugin CSS) */
+[data-theme="dark"] .select2-container--default .select2-selection__arrow b {
+  border-top-color: #D8DFEE !important;
+}
+[data-theme="dark"] .select2-container--default.select2-container--open .select2-selection__arrow b {
+  border-bottom-color: #D8DFEE !important;
+}
+
+/* Accordion expand chevrons (Bootstrap dark stroke on dark surface) */
+[data-theme="dark"] .accordion-button::after {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23D8DFEE' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
+}
+
+/* Date/time picker indicators (dark glyph on dark field) */
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="month"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="week"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.8;
+}
+
+/* Modal close (x) buttons: black glyph on dark modal surface */
+[data-theme="dark"] .modal-content .btn-close {
+  filter: invert(1);
+  opacity: 0.85;
+}
