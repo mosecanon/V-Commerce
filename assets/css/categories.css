@@ -1,0 +1,293 @@
+/* Export button styling */
+.export-excel-btn {
+    background: linear-gradient(135deg, #198754 0%, #146c43 100%);
+    border: none;
+    color: white;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+}
+
+.export-excel-btn:hover {
+    background: linear-gradient(135deg, #146c43 0%, #0f5132 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    color: white;
+}
+
+.export-excel-btn:disabled {
+    opacity: 0.7;
+    transform: none;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+/* Search input with icon */
+.search-set {
+    position: relative;
+    min-width: 300px;
+}
+
+.search-input {
+    position: relative;
+    display: flex;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.search-input .form-control {
+    flex: 1;
+    border: none;
+    padding: 10px 15px;
+    height: 42px;
+    font-size: 14px;
+    outline: none;
+}
+
+.search-input .btn-searchset {
+    width: 42px;
+    background: #f8f9fa;
+    border: none;
+    border-left: 1px solid #dee2e6;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.search-input .btn-searchset:hover {
+    background: #e9ecef;
+    color: #495057;
+}
+
+.search-input .btn-searchset i {
+    font-size: 16px;
+}
+
+/* Status dropdown active state */
+.dropdown-item.active {
+    background-color: #0d6efd;
+    color: white;
+}
+
+/* Table styling */
+#categoriesTable thead th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+}
+
+#categoriesTable tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+/* Checkbox styling */
+.checkboxs {
+    display: inline-block;
+    position: relative;
+    cursor: pointer;
+}
+
+.checkboxs input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.checkmarks {
+    position: relative;
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    background: #fff;
+    border: 2px solid #ddd;
+    border-radius: 3px;
+    transition: all 0.3s;
+}
+
+.checkboxs input:checked ~ .checkmarks {
+    background: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.checkboxs input:checked ~ .checkmarks:after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    width: 5px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* Badge styling */
+.badge {
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 4px;
+}
+
+.badge.bg-success {
+    background-color: #198754 !important;
+}
+
+.badge.bg-danger {
+    background-color: #dc3545 !important;
+}
+
+/* Toast notifications */
+.toast-container {
+    z-index: 9999;
+}
+</style>
+<style>
+/* Loading spinner */
+.spinner-border-sm {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.2em;
+}
+
+/* Search input loading state */
+.search-input.loading .btn-searchset i {
+    display: none;
+}
+
+.search-input.loading .btn-searchset::after {
+    content: '';
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid #6c757d;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spinner-border 0.75s linear infinite;
+}
+
+/* Table row animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+#categoriesTableBody tr {
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* Empty state styling */
+.text-muted i {
+    color: #dee2e6;
+}
+
+/* Responsive table */
+.table-responsive {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+/* Export button with count */
+.export-excel-btn .badge-count {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    margin-left: 5px;
+}
+
+/* Status filter active state */
+.dropdown-item.active {
+    background-color: #0d6efd;
+    color: white;
+    position: relative;
+}
+
+.dropdown-item.active::after {
+    content: '✓';
+    position: absolute;
+    right: 10px;
+}
+
+/* Pagination container */
+.pagination-container {
+    background-color: #f8f9fa;
+    border-top: 1px solid #dee2e6;
+}
+
+.load-more-btn {
+    transition: all 0.3s ease;
+    min-width: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.load-more-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.load-more-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+/* Performance optimizations for large tables */
+#categoriesTableBody tr {
+    animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Virtual scrolling container */
+.table-responsive {
+    max-height: 70vh;
+    overflow-y: auto;
+    position: relative;
+}
+
+/* Loading overlay */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+/* Export button with large count */
+.export-excel-btn .count-badge {
+    background: rgba(255, 255, 255, 0.3);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    margin-left: 5px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .pagination-container {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+    
+    .load-more-btn {
+        width: 100%;
+    }
+}

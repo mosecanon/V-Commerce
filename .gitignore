@@ -1,0 +1,28 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Aider & Editor files
+.aider*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+php-error.log
+error_log
+*.tmp
+*.swp
+*.swo
+/scratch/
+/project_source.txt
+
+# Heavy local-only / test / dynamic folders
+/desktop/
+/v-test/
+/uploads/
+/product_images/
