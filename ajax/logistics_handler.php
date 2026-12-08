@@ -72,6 +72,57 @@ function generate_trip_number($pdo, $tenant_id) {
     return $prefix . str_pad($seq, 4, '0', STR_PAD_LEFT);
 }
 
+/**
+ * Generate a unique Master Manifest / Waybill number (MAWB / MBL / road / rail).
+ *
+ * Format:  {PREFIX}[-{CARRIER_CODE}]-{YYYY}-{SEQ6}
+ *   air_freight   -> MAWB-KQ-2026-000042
+ *   ocean_freight -> MBL-MSK-2026-000042
+ *   road_convoy   -> ROAD-2026-000042
+ *   rail_freight  -> RAIL-2026-000042
+ * The carrier segment is omitted when no IATA/SCAC code is supplied.
+ * master_manifest_no is globally UNIQUE, so the sequence is advanced until
+ * the candidate is free across all tenants (not just the current one).
+ */
+function generate_master_manifest_number($pdo, $tenant_id, $type = 'ocean_freight', $carrier_code = '') {
+    $prefixes = [
+        'air_freight'   => 'MAWB',
+        'ocean_freight' => 'MBL',
+        'road_convoy'   => 'ROAD',
+        'rail_freight'  => 'RAIL',
+    ];
+    $type = isset($prefixes[$type]) ? $type : 'ocean_freight';
+
+    $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)$carrier_code));
+    $code = substr($code, 0, 6);
+
+    $base = $prefixes[$type] . ($code !== '' ? '-' . $code : '') . '-' . date('Y') . '-';
+
+    // Continue after this tenant's highest sequence for the same series.
+    $seq = 1;
+    $stmt = $pdo->prepare("SELECT master_manifest_no FROM logistics_consolidations WHERE tenant_id = ? AND master_manifest_no LIKE ? ORDER BY id DESC LIMIT 1");
+    $stmt->execute([(int)$tenant_id, $base . '%']);
+    $last = $stmt->fetchColumn();
+    if ($last) {
+        $parts = explode('-', $last);
+        $numPart = end($parts);
+        if (is_numeric($numPart)) {
+            $seq = (int)$numPart + 1;
+        }
+    }
+
+    // master_manifest_no is UNIQUE — skip any candidate already taken anywhere.
+    $existsStmt = $pdo->prepare("SELECT COUNT(*) FROM logistics_consolidations WHERE master_manifest_no = ?");
+    do {
+        $candidate = $base . str_pad($seq, 6, '0', STR_PAD_LEFT);
+        $existsStmt->execute([$candidate]);
+        $taken = (int)$existsStmt->fetchColumn() > 0;
+        $seq++;
+    } while ($taken);
+
+    return $candidate;
+}
+
 $action = trim($_POST['action'] ?? $_GET['action'] ?? '');
 
 // Public tracking does not require staff login
@@ -981,6 +1032,17 @@ try {
         /* =========================================================================
          * ENTERPRISE LOGISTICS, MULTI-MODAL & PORT AUTHORITY HANDLERS
          * ========================================================================= */
+        case 'generate_consolidation_number':
+            $genType = trim($_POST['type'] ?? 'ocean_freight');
+            $genCode = trim($_POST['carrier_code'] ?? '');
+            $generated = generate_master_manifest_number($pdo, $tenant_id, $genType, $genCode);
+            json_response([
+                'success' => true,
+                'message' => "Generated master manifest number: {$generated}",
+                'master_manifest_no' => $generated
+            ]);
+            break;
+
         case 'save_consolidation':
             $cid = (int)($_POST['consolidation_id'] ?? 0);
             $type = trim($_POST['type'] ?? 'ocean_freight');
@@ -998,8 +1060,21 @@ try {
             $status = trim($_POST['status'] ?? 'booked');
             $notes = trim($_POST['notes'] ?? '');
 
-            if (empty($manifest_no) || empty($carrier_name) || empty($orig_code) || empty($dest_code)) {
-                json_response(['success' => false, 'message' => 'Master Manifest / AWB number, Carrier, Origin and Destination ports are required.']);
+            // Auto-generate when the user left the number blank (the modal's
+            // "Auto-generate" button simply fills the same field up front).
+            if (empty($manifest_no)) {
+                $manifest_no = generate_master_manifest_number($pdo, $tenant_id, $type, $carrier_code);
+            }
+
+            if (empty($carrier_name) || empty($orig_code) || empty($dest_code)) {
+                json_response(['success' => false, 'message' => 'Carrier, Origin and Destination ports are required.']);
+            }
+
+            // Friendly duplicate guard (master_manifest_no is UNIQUE) instead of a raw DB error.
+            $dupStmt = $pdo->prepare("SELECT id FROM logistics_consolidations WHERE master_manifest_no = ? AND id <> ? LIMIT 1");
+            $dupStmt->execute([$manifest_no, $cid]);
+            if ($dupStmt->fetch()) {
+                json_response(['success' => false, 'message' => "Master Manifest / Waybill # {$manifest_no} is already registered. Please use the Auto-generate button for a unique number."]);
             }
 
             if ($cid > 0) {
@@ -1050,11 +1125,12 @@ try {
 
             // Recalculate totals on master consolidation
             $totStmt = $pdo->prepare("
-                SELECT 
+                SELECT
                     COUNT(*) as cnt,
+                    COALESCE(SUM(piece_count), 0) as tot_pieces,
                     COALESCE(SUM(chargeable_weight_kg), 0) as tot_weight,
                     COALESCE(SUM((length_cm * width_cm * height_cm) / 1000000), 0) as tot_cbm
-                FROM logistics_shipments 
+                FROM logistics_shipments
                 WHERE master_consolidation_id = ? AND tenant_id = ?
             ");
             $totStmt->execute([$cid, $tenant_id]);
@@ -1066,7 +1142,7 @@ try {
                 WHERE id = ? AND tenant_id = ?
             ");
             $updStmt->execute([
-                $tot['cnt'] ?? 0,
+                $tot['tot_pieces'] ?? $tot['cnt'] ?? 0,
                 $tot['tot_weight'] ?? 0,
                 $tot['tot_cbm'] ?? 0,
                 $cid,

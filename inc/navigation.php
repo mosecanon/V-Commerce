@@ -39,7 +39,7 @@ if (!empty($_SESSION['subscription_expired']) && $_SERVER['REQUEST_METHOD'] === 
             echo json_encode(['success' => false, 'message' => 'Action disabled. Your subscription has expired. Please renew your plan to restore full access.']);
             exit;
         } else {
-            echo "<script>alert('Action disabled. Your subscription has expired. Please renew your plan to restore full access.'); window.history.back();</script>";
+            echo "<script>window.location.href='" . url('subscription') . "?expired=1';</script>";
             exit;
         }
     }
@@ -63,7 +63,7 @@ if (!empty($_SESSION['subscription_expired']) && !$is_subscription_page) {
                 echo json_encode(['success' => false, 'message' => 'Action disabled. Your subscription has expired. Please renew your plan to restore full access.']);
                 exit;
             } else {
-                echo "<script>alert('Action disabled. Your subscription has expired. Please renew your plan to restore full access.'); window.history.back();</script>";
+                echo "<script>window.location.href='" . url('subscription') . "?expired=1';</script>";
                 exit;
             }
         }
@@ -1069,6 +1069,8 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 	<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />-->
     <script src="<?= $base_url ?>assets/js/theme-script.js"></script>
     <script src="<?= $base_url ?>assets/plugins/sweetalert/sweetalert2.all.min.js"></script>
+    <!-- Modern alert system: styles every Swal dialog + upgrades legacy alert() calls -->
+    <script src="<?= $base_url ?>assets/js/modern-alerts.js"></script>
 	
 
 
@@ -2960,8 +2962,11 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 									window.location.href = '<?= url("subscription") ?>?expired=1';
 								}
 							});
+						} else if (typeof AppAlert !== 'undefined') {
+							AppAlert.warning('Your subscription has expired and the platform is in read-only mode. Please subscribe to continue enjoying the service.', 'Subscription Expired').then(function() {
+								window.location.href = '<?= url("subscription") ?>?expired=1';
+							});
 						} else {
-							alert('Your subscription has expired and the platform is in read-only mode. Please subscribe to continue enjoying the service.');
 							window.location.href = '<?= url("subscription") ?>?expired=1';
 						}
 					}

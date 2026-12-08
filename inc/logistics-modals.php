@@ -170,21 +170,22 @@
 </div>
 
 <script>
-// Shared Logistics Notifications & Actions
+// Shared Logistics Notifications & Actions (modern alerts provided by
+// assets/js/modern-alerts.js — AppAlert, with a native-alert last resort)
 if (typeof LogisticsNotify === 'undefined') {
     var LogisticsNotify = {
         success: function(msg) {
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({ icon: 'success', title: 'Success', text: msg, timer: 2000, showConfirmButton: false });
-            } else {
-                alert(msg);
+            if (typeof AppAlert !== 'undefined') {
+                AppAlert.success(msg);
+            } else if (window.__vcNativeAlert) {
+                window.__vcNativeAlert(msg);
             }
         },
         error: function(msg) {
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({ icon: 'error', title: 'Error', text: msg });
-            } else {
-                alert(msg);
+            if (typeof AppAlert !== 'undefined') {
+                AppAlert.error(msg);
+            } else if (window.__vcNativeAlert) {
+                window.__vcNativeAlert(msg);
             }
         }
     };

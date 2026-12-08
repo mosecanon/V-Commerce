@@ -284,8 +284,17 @@ $unassignedShipments = $unassignedStmt->fetchAll(PDO::FETCH_ASSOC);
                                             </li>
                                             <?php endif; ?>
                                             <li>
-                                                <a class="dropdown-item" href="javascript:void(0);" onclick="alert('Master Manifest <?= htmlspecialchars($c['master_manifest_no']) ?>: <?= $c['bundled_hawb_count'] ?> packages stowed. SOLAS VGM compliant.')">
+                                                <a class="dropdown-item btn-print-master" href="<?= url('master-manifest-print/' . $c['id']) ?>?print=1" target="_blank"
+                                                   data-id="<?= $c['id'] ?>" data-no="<?= htmlspecialchars($c['master_manifest_no'], ENT_QUOTES) ?>" data-count="<?= (int)$c['bundled_hawb_count'] ?>">
                                                     <i class="ti ti-printer me-2"></i>Print Master Manifest
+                                                    <?php if ((int)$c['bundled_hawb_count'] === 0): ?>
+                                                        <span class="badge bg-warning-subtle text-warning font-11 ms-1">0 HAWBs</span>
+                                                    <?php endif; ?>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item btn-bundle-hawb" href="javascript:void(0);" data-id="<?= $c['id'] ?>">
+                                                    <i class="ti ti-layers-intersect me-2"></i>Bundle House Waybills (HAWB)
                                                 </a>
                                             </li>
                                         </ul>
@@ -315,7 +324,7 @@ $unassignedShipments = $unassignedStmt->fetchAll(PDO::FETCH_ASSOC);
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Transport Mode <span class="text-danger">*</span></label>
-                            <select name="type" class="form-select" required>
+                            <select name="type" id="consTypeSelect" class="form-select" required>
                                 <option value="ocean_freight">🚢 Ocean Freight (Master Bill of Lading - MBL)</option>
                                 <option value="air_freight">✈️ Air Cargo (Master Air Waybill - MAWB)</option>
                                 <option value="road_convoy">🚛 Cross-Border Road Linehaul</option>
@@ -323,8 +332,14 @@ $unassignedShipments = $unassignedStmt->fetchAll(PDO::FETCH_ASSOC);
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Master Manifest / Waybill # <span class="text-danger">*</span></label>
-                            <input type="text" name="master_manifest_no" class="form-control" placeholder="e.g. MAWB-706-92819402 or MBL-MSKU-2026" required>
+                            <label class="form-label fw-bold">Master Manifest / Waybill #</label>
+                            <div class="input-group">
+                                <input type="text" name="master_manifest_no" id="masterManifestNoInput" class="form-control font-monospace" placeholder="e.g. MBL-MSK-2026-000042" autocomplete="off">
+                                <button type="button" class="btn btn-outline-primary" id="btnGenerateManifestNo" title="Auto-generate a unique MAWB / MBL number">
+                                    <i class="ti ti-wand me-1"></i>Auto-generate
+                                </button>
+                            </div>
+                            <small class="text-muted font-11 d-block mt-1">Tap <strong>Auto-generate</strong> for a unique number, type your carrier-issued number, or leave blank and we'll generate one when you register.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Carrier / Shipping Line Name <span class="text-danger">*</span></label>
@@ -332,7 +347,7 @@ $unassignedShipments = $unassignedStmt->fetchAll(PDO::FETCH_ASSOC);
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Carrier IATA/SCAC</label>
-                            <input type="text" name="carrier_code" class="form-control" placeholder="e.g. KQ, MSK, EK">
+                            <input type="text" name="carrier_code" id="carrierCodeInput" class="form-control text-uppercase" placeholder="e.g. KQ, MSK, EK" maxlength="6">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Voyage / Flight #</label>
@@ -463,9 +478,99 @@ $unassignedShipments = $unassignedStmt->fetchAll(PDO::FETCH_ASSOC);
 
 <script>
 $(document).ready(function() {
+    // Modern alert helpers (assets/js/modern-alerts.js, loaded via navigation.php)
+    function appSuccess(msg, title) { return window.AppAlert ? AppAlert.success(msg, title) : window.__vcNativeAlert(msg); }
+    function appError(msg, title)   { return window.AppAlert ? AppAlert.error(msg, title) : window.__vcNativeAlert(msg); }
+    function appWarning(msg, title) { return window.AppAlert ? AppAlert.warning(msg, title) : window.__vcNativeAlert(msg); }
+
+    function openBundleModal(cid) {
+        if (cid) {
+            $('#bundleHawbModal select[name="consolidation_id"]').val(String(cid));
+        }
+        var modalEl = document.getElementById('bundleHawbModal');
+        var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+        modal.show();
+    }
+
     // Select all HAWBs toggle
     $('#selectAllHawbs').on('change', function() {
         $('.hawb-checkbox').prop('checked', $(this).is(':checked'));
+    });
+
+    // --- Auto-generate a unique Master Manifest / Waybill number (MAWB / MBL / ...) ---
+    function refreshManifestPlaceholder() {
+        var t = $('#consTypeSelect').val();
+        var ph = t === 'air_freight' ? 'e.g. MAWB-KQ-2026-000042'
+               : t === 'road_convoy' ? 'e.g. ROAD-2026-000042'
+               : t === 'rail_freight' ? 'e.g. RAIL-2026-000042'
+               : 'e.g. MBL-MSK-2026-000042';
+        $('#masterManifestNoInput').attr('placeholder', ph);
+    }
+    $('#consTypeSelect').on('change', refreshManifestPlaceholder);
+    refreshManifestPlaceholder();
+
+    $('#btnGenerateManifestNo').on('click', function() {
+        var $btn = $(this);
+        var originalHtml = $btn.html();
+        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Generating...');
+        $.ajax({
+            url: 'ajax/logistics_handler.php',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                action: 'generate_consolidation_number',
+                type: $('#consTypeSelect').val(),
+                carrier_code: $('#carrierCodeInput').val()
+            },
+            success: function(res) {
+                $btn.prop('disabled', false).html(originalHtml);
+                if (res.success && res.master_manifest_no) {
+                    $('#masterManifestNoInput').val(res.master_manifest_no);
+                } else {
+                    appError(res.message || 'Could not generate a manifest number. Please try again.');
+                }
+            },
+            error: function() {
+                $btn.prop('disabled', false).html(originalHtml);
+                appError('Could not connect to the logistics server to generate a number.');
+            }
+        });
+    });
+
+    // --- Print Master Manifest ---
+    // With bundled HAWBs: opens the printable manifest (?print=1 auto-opens the print dialog).
+    // With 0 HAWBs: offers the empty cover sheet, or jumping straight to bundling packages.
+    $('.btn-print-master').on('click', function(e) {
+        var count = parseInt($(this).data('count'), 10) || 0;
+        if (count > 0) return; // default: open print page in a new tab
+
+        e.preventDefault();
+        var href = $(this).attr('href');
+        var cid = $(this).data('id');
+        var cno = $(this).data('no');
+
+        if (!window.AppAlert) { window.open(href, '_blank'); return; }
+        AppAlert.show({
+            icon: 'warning',
+            title: 'No packages bundled yet',
+            text: 'Master Manifest ' + cno + ' currently has 0 house waybills stowed. You can print its empty cover sheet now, or bundle packages first so they appear on the manifest.',
+            showCancelButton: true,
+            showDenyButton: true,
+            confirmButtonText: '<i class="ti ti-printer me-1"></i> Print Cover Sheet',
+            denyButtonText: '<i class="ti ti-layers-intersect me-1"></i> Bundle HAWBs',
+            cancelButtonText: 'Not now'
+        }).then(function(result) {
+            if (result.isConfirmed) {
+                window.open(href, '_blank');
+            } else if (result.isDenied) {
+                openBundleModal(cid);
+            }
+        });
+    });
+
+    // --- Bundle HAWBs shortcut (preselects this manifest in the bundle modal) ---
+    $('.btn-bundle-hawb').on('click', function() {
+        openBundleModal($(this).data('id'));
     });
 
     // Save Master Consolidation
@@ -482,22 +587,16 @@ $(document).ready(function() {
             success: function(res) {
                 $btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i> Register Manifest');
                 if (res.success) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Master Manifest Registered!',
-                        text: res.message,
-                        timer: 1800,
-                        showConfirmButton: false
-                    }).then(function() {
+                    appSuccess(res.message, 'Master Manifest Registered!').then(function() {
                         location.reload();
                     });
                 } else {
-                    Swal.fire({ icon: 'error', title: 'Error', text: res.message });
+                    appError(res.message || 'Could not register the master manifest.');
                 }
             },
             error: function() {
                 $btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i> Register Manifest');
-                Swal.fire({ icon: 'error', title: 'Network Error', text: 'Could not connect to logistics server.' });
+                appError('Could not connect to the logistics server.', 'Network Error');
             }
         });
     });
@@ -507,7 +606,7 @@ $(document).ready(function() {
         e.preventDefault();
         var checkedCount = $('.hawb-checkbox:checked').length;
         if (checkedCount === 0) {
-            Swal.fire({ icon: 'warning', title: 'Selection Required', text: 'Please check at least one house waybill to consolidate.' });
+            appWarning('Please check at least one house waybill to consolidate.', 'Selection Required');
             return;
         }
 
@@ -522,22 +621,16 @@ $(document).ready(function() {
             success: function(res) {
                 $btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i> Consolidate Selected HAWBs');
                 if (res.success) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Consolidated Successfully!',
-                        text: res.message,
-                        timer: 1800,
-                        showConfirmButton: false
-                    }).then(function() {
+                    appSuccess(res.message, 'Consolidated Successfully!').then(function() {
                         location.reload();
                     });
                 } else {
-                    Swal.fire({ icon: 'error', title: 'Error', text: res.message });
+                    appError(res.message || 'Could not consolidate the selected waybills.');
                 }
             },
             error: function() {
                 $btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i> Consolidate Selected HAWBs');
-                Swal.fire({ icon: 'error', title: 'Network Error', text: 'Could not connect to logistics server.' });
+                appError('Could not connect to the logistics server.', 'Network Error');
             }
         });
     });
@@ -547,14 +640,15 @@ $(document).ready(function() {
         var cid = $(this).data('id');
         var cno = $(this).data('no');
 
-        Swal.fire({
+        var confirmText = 'This will deconsolidate Master Manifest ' + cno + ' and release all bundled house waybills to sorting cross-dock.';
+        var confirmFn = window.AppAlert ? AppAlert.confirm({
             title: 'Break-Bulk Consolidation?',
-            text: 'This will deconsolidate Master Manifest ' + cno + ' and release all bundled house waybills to sorting cross-dock.',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonText: 'Yes, Deconsolidate',
-            confirmButtonColor: '#176FB8'
-        }).then(function(result) {
+            text: confirmText,
+            confirmText: 'Yes, Deconsolidate',
+            cancelText: 'Keep Consolidated'
+        }) : Promise.resolve({ isConfirmed: confirm('Break-Bulk Consolidation?\n\n' + confirmText) });
+
+        confirmFn.then(function(result) {
             if (result.isConfirmed) {
                 $.ajax({
                     url: 'ajax/logistics_handler.php',
@@ -563,12 +657,15 @@ $(document).ready(function() {
                     dataType: 'json',
                     success: function(res) {
                         if (res.success) {
-                            Swal.fire({ icon: 'success', title: 'Deconsolidated!', text: res.message, timer: 1800, showConfirmButton: false }).then(function() {
+                            appSuccess(res.message, 'Deconsolidated!').then(function() {
                                 location.reload();
                             });
                         } else {
-                            Swal.fire({ icon: 'error', title: 'Error', text: res.message });
+                            appError(res.message || 'Could not deconsolidate this manifest.');
                         }
+                    },
+                    error: function() {
+                        appError('Could not connect to the logistics server.', 'Network Error');
                     }
                 });
             }

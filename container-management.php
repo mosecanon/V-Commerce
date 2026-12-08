@@ -283,7 +283,7 @@ $consList = $pdo->query("SELECT id, master_manifest_no, carrier_name FROM logist
                                     <span class="badge <?= $cBadge ?> font-11 text-capitalize"><?= str_replace('_', ' ', $cnt['status']) ?></span>
                                 </td>
                                 <td class="text-end pe-3">
-                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="alert('Container <?= htmlspecialchars($cnt['container_no']) ?>: Gate EIR & Demurrage receipt generated.')">
+                                    <button type="button" class="btn btn-sm btn-outline-primary btn-eir-pass" data-container="<?= htmlspecialchars($cnt['container_no'], ENT_QUOTES) ?>">
                                         <i class="ti ti-receipt me-1"></i>EIR Pass
                                     </button>
                                 </td>
@@ -421,6 +421,16 @@ $consList = $pdo->query("SELECT id, master_manifest_no, carrier_name FROM logist
 
 <script>
 $(document).ready(function() {
+    // EIR Pass notice via the modern alert system
+    $('.btn-eir-pass').on('click', function() {
+        var containerNo = $(this).data('container');
+        if (window.AppAlert) {
+            AppAlert.info('Container ' + containerNo + ': Gate EIR & demurrage receipt generated.', 'EIR Pass Ready');
+        } else if (window.__vcNativeAlert) {
+            window.__vcNativeAlert('Container ' + containerNo + ': Gate EIR & demurrage receipt generated.');
+        }
+    });
+
     $('#isReeferSwitch').on('change', function() {
         if ($(this).is(':checked')) {
             $('.reefer-fields').removeClass('d-none');
