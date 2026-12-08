@@ -1,36 +1,30 @@
 -- ============================================================================
--- V-COMMERCE - LIVE CLEAN SQL (all tables retained, test data removed)
+-- V-COMMERCE - LIVE CLEAN SQL (only tables used by the system)
 -- ============================================================================
--- Generated from database/v-commerce.sql (full structure dump).
+-- Generated from database/v-commerce.sql + in-codebase migrations.
+--
+-- INCLUDED: only tables referenced by the PHP code (83 from the dump, plus
+-- logistics_* and job_card_payments which the code creates via migrations /
+-- schema_sync but were missing from the old dump). Unused legacy tables
+-- (blog, cart, house_plans, portfolio, wishlist, deals, groups of merged
+-- mini-apps, etc. - 60 tables) are NOT included at all.
+--
+-- DATA: default data only (industries, Main Branch location, permissions,
+-- roles + role_permissions, plan_entitlements, pricing_tiers, taxes,
+-- tenant id 1, default admin user, vpay_config defaults with secrets
+-- blanked). All other tables are created EMPTY.
 --
 -- HOW TO IMPORT (phpMyAdmin on the VPS):
 --   1. Create/select the target database for v-commerce.veenafrica.com.
 --   2. Open that database -> Import -> choose THIS file -> Go.
---   NOTE: This file intentionally has NO CREATE DATABASE / USE statement,
---   so it imports into whichever database you selected. That matters on
---   shared hosting where the DB name is not literally "v-commerce".
+--   NOTE: No CREATE DATABASE / USE statement - it imports into the
+--   database you selected (shared-hosting DB names differ).
 --
--- WHAT REMAINS:
---   * ALL table structures (every CREATE TABLE is kept verbatim).
---   * Default data only: industries, locations (Main Branch), permission +
---     permissions, roles + role_permissions, plan_entitlements,
---     pricing_tiers, taxes (VAT + Withholding only), tenants (id 1),
---     users (default admin id 1) and vpay_config defaults.
---
--- WHAT WAS REMOVED:
---   * Every other table is created EMPTY (no products, customers, orders,
---     invoices, quotations, payments, stock, messages, logs, etc.).
---   * sync_settings device row and test taxes ("Payee"/"mpya", tenant 2).
---   * Daraja consumer key/secret/passkey and the vpay encryption key are
---     BLANKED - set them again in the VPS admin settings. The Daraja
---     callback URL now points to the live domain.
---
--- WARNING: The dump uses DROP TABLE IF EXISTS, so existing tables/data in
--- the target database WILL be replaced. Back up first.
+-- WARNING: Uses DROP TABLE IF EXISTS - existing tables/data in the target
+-- database WILL be replaced. Back up first.
 -- ============================================================================
 
 SET NAMES utf8mb4;
--- Save session values restored by the dump footer (mysqldump-style header).
 SET @OLD_CHARACTER_SET_CLIENT = @@CHARACTER_SET_CLIENT;
 SET @OLD_CHARACTER_SET_RESULTS = @@CHARACTER_SET_RESULTS;
 SET @OLD_COLLATION_CONNECTION = @@COLLATION_CONNECTION;
@@ -46,35 +40,6 @@ SET SQL_NOTES = 0;
 SET TIME_ZONE = '+00:00';
 
 
--- Table structure for table `about`
---
-
-DROP TABLE IF EXISTS `about`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `about` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `header` varchar(100) NOT NULL,
-  `description` text DEFAULT NULL,
-  `type` varchar(100) NOT NULL,
-  `image_path` varchar(255) DEFAULT NULL,
-  `is_active` tinyint(1) DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `about`
---
-
-LOCK TABLES `about` WRITE;
-/*!40000 ALTER TABLE `about` DISABLE KEYS */;
-/*!40000 ALTER TABLE `about` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `action_logs`
 --
 
@@ -105,101 +70,6 @@ CREATE TABLE `action_logs` (
 LOCK TABLES `action_logs` WRITE;
 /*!40000 ALTER TABLE `action_logs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `action_logs` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `admin`
---
-
-DROP TABLE IF EXISTS `admin`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `admin` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `username` varchar(50) NOT NULL,
-  `rank` varchar(200) NOT NULL,
-  `email` varchar(100) NOT NULL,
-  `phone` varchar(25) NOT NULL,
-  `password` varchar(255) NOT NULL,
-  `privileges` varchar(255) NOT NULL,
-  `created_by` int(11) NOT NULL,
-  `time` int(11) NOT NULL,
-  `login_time` int(11) NOT NULL,
-  `date_created` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `admin`
---
-
-LOCK TABLES `admin` WRITE;
-/*!40000 ALTER TABLE `admin` DISABLE KEYS */;
-/*!40000 ALTER TABLE `admin` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `blog`
---
-
-DROP TABLE IF EXISTS `blog`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `blog` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `blog_title` varchar(255) NOT NULL,
-  `slug` varchar(255) NOT NULL,
-  `blog` varchar(255) NOT NULL,
-  `excerpt` text DEFAULT NULL,
-  `blog_image` text NOT NULL,
-  `publish_status` varchar(200) NOT NULL DEFAULT '1',
-  `meta_title` varchar(255) NOT NULL,
-  `meta_description` varchar(255) NOT NULL,
-  `author` varchar(255) NOT NULL,
-  `category_id` int(11) NOT NULL,
-  `tags` varchar(255) DEFAULT NULL,
-  `views` int(11) NOT NULL DEFAULT 0,
-  `likes` int(11) NOT NULL DEFAULT 0,
-  `date` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime DEFAULT NULL,
-  `og_image` varchar(255) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `blog`
---
-
-LOCK TABLES `blog` WRITE;
-/*!40000 ALTER TABLE `blog` DISABLE KEYS */;
-/*!40000 ALTER TABLE `blog` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `blog_categories`
---
-
-DROP TABLE IF EXISTS `blog_categories`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `blog_categories` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `category_name` varchar(255) NOT NULL,
-  `created_by` int(11) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `blog_categories`
---
-
-LOCK TABLES `blog_categories` WRITE;
-/*!40000 ALTER TABLE `blog_categories` DISABLE KEYS */;
-/*!40000 ALTER TABLE `blog_categories` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -330,38 +200,6 @@ LOCK TABLES `calendar_events` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `cart`
---
-
-DROP TABLE IF EXISTS `cart`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `cart` (
-  `cart_id` int(11) NOT NULL,
-  `user_id` int(11) DEFAULT NULL,
-  `session_id` varchar(255) NOT NULL,
-  `product_id` int(11) NOT NULL,
-  `product_title` varchar(255) NOT NULL,
-  `product_price` decimal(10,2) NOT NULL,
-  `quantity` int(11) NOT NULL DEFAULT 1,
-  `color` varchar(50) DEFAULT NULL,
-  `size` varchar(50) DEFAULT NULL,
-  `product_image` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `cart`
---
-
-LOCK TABLES `cart` WRITE;
-/*!40000 ALTER TABLE `cart` DISABLE KEYS */;
-/*!40000 ALTER TABLE `cart` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `categories`
 --
 
@@ -448,34 +286,6 @@ LOCK TABLES `chat_messages` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `comments`
---
-
-DROP TABLE IF EXISTS `comments`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `comments` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `post_id` int(11) NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `email` varchar(100) NOT NULL,
-  `message` text NOT NULL,
-  `rating` int(11) NOT NULL,
-  `created_at` datetime DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `comments`
---
-
-LOCK TABLES `comments` WRITE;
-/*!40000 ALTER TABLE `comments` DISABLE KEYS */;
-/*!40000 ALTER TABLE `comments` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `company_profile`
 --
 
@@ -510,65 +320,6 @@ CREATE TABLE `company_profile` (
 LOCK TABLES `company_profile` WRITE;
 /*!40000 ALTER TABLE `company_profile` DISABLE KEYS */;
 /*!40000 ALTER TABLE `company_profile` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `contact_messages`
---
-
-DROP TABLE IF EXISTS `contact_messages`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `contact_messages` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `subject` varchar(255) NOT NULL,
-  `message` text NOT NULL,
-  `created_at` datetime NOT NULL,
-  `phone` varchar(30) DEFAULT NULL,
-  `ip_address` varchar(45) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `contact_messages`
---
-
-LOCK TABLES `contact_messages` WRITE;
-/*!40000 ALTER TABLE `contact_messages` DISABLE KEYS */;
-/*!40000 ALTER TABLE `contact_messages` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `contact_submissions`
---
-
-DROP TABLE IF EXISTS `contact_submissions`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `contact_submissions` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) NOT NULL,
-  `company` varchar(255) DEFAULT NULL,
-  `email` varchar(255) NOT NULL,
-  `phone` varchar(50) DEFAULT NULL,
-  `service` varchar(100) DEFAULT NULL,
-  `budget` varchar(50) DEFAULT NULL,
-  `message` text NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `contact_submissions`
---
-
-LOCK TABLES `contact_submissions` WRITE;
-/*!40000 ALTER TABLE `contact_submissions` DISABLE KEYS */;
-/*!40000 ALTER TABLE `contact_submissions` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -636,83 +387,6 @@ LOCK TABLES `customers` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `deals`
---
-
-DROP TABLE IF EXISTS `deals`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `deals` (
-  `pay_id` int(11) NOT NULL,
-  `CheckoutRequestID` varchar(255) NOT NULL,
-  `ResultCode` varchar(200) NOT NULL,
-  `ResultDesc` text NOT NULL,
-  `amount` varchar(255) NOT NULL,
-  `MpesaReceiptNumber` varchar(10) NOT NULL,
-  `PhoneNumber` varchar(255) NOT NULL,
-  `entry_date` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `deals`
---
-
-LOCK TABLES `deals` WRITE;
-/*!40000 ALTER TABLE `deals` DISABLE KEYS */;
-/*!40000 ALTER TABLE `deals` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `delete_password`
---
-
-DROP TABLE IF EXISTS `delete_password`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `delete_password` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `password` varchar(255) NOT NULL,
-  `created_by` int(11) NOT NULL,
-  `updated_by` int(11) NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `delete_password`
---
-
-LOCK TABLES `delete_password` WRITE;
-/*!40000 ALTER TABLE `delete_password` DISABLE KEYS */;
-/*!40000 ALTER TABLE `delete_password` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `deleted_emails`
---
-
-DROP TABLE IF EXISTS `deleted_emails`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `deleted_emails` (
-  `uid` varchar(255) NOT NULL,
-  `email_account` varchar(255) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `deleted_emails`
---
-
-LOCK TABLES `deleted_emails` WRITE;
-/*!40000 ALTER TABLE `deleted_emails` DISABLE KEYS */;
-/*!40000 ALTER TABLE `deleted_emails` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `deletion_logs`
 --
 
@@ -741,119 +415,6 @@ CREATE TABLE `deletion_logs` (
 LOCK TABLES `deletion_logs` WRITE;
 /*!40000 ALTER TABLE `deletion_logs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `deletion_logs` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `donations`
---
-
-DROP TABLE IF EXISTS `donations`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `donations` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `reference` varchar(100) NOT NULL,
-  `transaction_id` varchar(100) DEFAULT NULL,
-  `email` varchar(255) NOT NULL,
-  `amount` decimal(10,2) NOT NULL,
-  `currency` varchar(10) DEFAULT 'KES',
-  `status` varchar(50) DEFAULT 'pending',
-  `gateway_response` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `donations`
---
-
-LOCK TABLES `donations` WRITE;
-/*!40000 ALTER TABLE `donations` DISABLE KEYS */;
-/*!40000 ALTER TABLE `donations` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `draft_messages`
---
-
-DROP TABLE IF EXISTS `draft_messages`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `draft_messages` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) NOT NULL,
-  `subject` varchar(255) DEFAULT NULL,
-  `message` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `draft_messages`
---
-
-LOCK TABLES `draft_messages` WRITE;
-/*!40000 ALTER TABLE `draft_messages` DISABLE KEYS */;
-/*!40000 ALTER TABLE `draft_messages` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `email_attachments`
---
-
-DROP TABLE IF EXISTS `email_attachments`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `email_attachments` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `email_uid` varchar(255) DEFAULT NULL,
-  `filename` varchar(255) DEFAULT NULL,
-  `filepath` varchar(255) DEFAULT NULL,
-  `mimetype` varchar(100) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `email_attachments`
---
-
-LOCK TABLES `email_attachments` WRITE;
-/*!40000 ALTER TABLE `email_attachments` DISABLE KEYS */;
-/*!40000 ALTER TABLE `email_attachments` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `email_logs`
---
-
-DROP TABLE IF EXISTS `email_logs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `email_logs` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `order_id` int(11) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `subject` varchar(255) NOT NULL,
-  `status` enum('sent','failed','error') DEFAULT 'sent',
-  `recipient_type` varchar(255) NOT NULL,
-  `error` text DEFAULT NULL,
-  `sent_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `email_logs`
---
-
-LOCK TABLES `email_logs` WRITE;
-/*!40000 ALTER TABLE `email_logs` DISABLE KEYS */;
-/*!40000 ALTER TABLE `email_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -953,37 +514,6 @@ LOCK TABLES `email_settings` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `emails`
---
-
-DROP TABLE IF EXISTS `emails`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `emails` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `uid` varchar(255) DEFAULT NULL,
-  `subject` text DEFAULT NULL,
-  `sender` varchar(255) DEFAULT NULL,
-  `recipient` varchar(255) DEFAULT NULL,
-  `date` datetime DEFAULT NULL,
-  `body` text DEFAULT NULL,
-  `seen` tinyint(1) DEFAULT 0,
-  `folder` varchar(100) DEFAULT NULL,
-  `email_account` varchar(255) DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `emails`
---
-
-LOCK TABLES `emails` WRITE;
-/*!40000 ALTER TABLE `emails` DISABLE KEYS */;
-/*!40000 ALTER TABLE `emails` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `employees`
 --
 
@@ -1014,81 +544,6 @@ CREATE TABLE `employees` (
 LOCK TABLES `employees` WRITE;
 /*!40000 ALTER TABLE `employees` DISABLE KEYS */;
 /*!40000 ALTER TABLE `employees` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `enrollments`
---
-
-DROP TABLE IF EXISTS `enrollments`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `enrollments` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `full_name` varchar(100) NOT NULL,
-  `email` varchar(100) NOT NULL,
-  `phone` varchar(20) NOT NULL,
-  `course` enum('cma','abp','mm') NOT NULL,
-  `source` enum('social','friend','online','event','other') DEFAULT NULL,
-  `message` text DEFAULT NULL,
-  `newsletter` tinyint(1) DEFAULT 0,
-  `submitted_at` datetime NOT NULL,
-  `status` enum('pending','contacted','enrolled','rejected') DEFAULT 'pending',
-  `contacted_at` datetime DEFAULT NULL,
-  `notes` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `enrollments`
---
-
-LOCK TABLES `enrollments` WRITE;
-/*!40000 ALTER TABLE `enrollments` DISABLE KEYS */;
-/*!40000 ALTER TABLE `enrollments` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `events`
---
-
-DROP TABLE IF EXISTS `events`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `events` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `tenant_id` int(11) NOT NULL DEFAULT 0,
-  `event_title` varchar(255) NOT NULL,
-  `slug` varchar(255) NOT NULL,
-  `event_date` date NOT NULL,
-  `start_time` time NOT NULL,
-  `end_time` time NOT NULL,
-  `location` varchar(255) NOT NULL,
-  `event_content` varchar(255) NOT NULL,
-  `event_image` text DEFAULT NULL,
-  `publish_status` tinyint(1) NOT NULL DEFAULT 0,
-  `meta_title` varchar(255) DEFAULT NULL,
-  `meta_description` varchar(255) DEFAULT NULL,
-  `event_video` varchar(255) DEFAULT NULL,
-  `organizer` varchar(255) DEFAULT NULL,
-  `author` varchar(255) DEFAULT NULL,
-  `category_id` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `events`
---
-
-LOCK TABLES `events` WRITE;
-/*!40000 ALTER TABLE `events` DISABLE KEYS */;
-/*!40000 ALTER TABLE `events` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -1157,35 +612,6 @@ LOCK TABLES `feature_activations` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `featured_content`
---
-
-DROP TABLE IF EXISTS `featured_content`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `featured_content` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `button_label` varchar(50) NOT NULL,
-  `title` varchar(200) NOT NULL,
-  `description` text DEFAULT NULL,
-  `is_active` tinyint(1) DEFAULT 1,
-  `sort_order` int(11) DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `featured_content`
---
-
-LOCK TABLES `featured_content` WRITE;
-/*!40000 ALTER TABLE `featured_content` DISABLE KEYS */;
-/*!40000 ALTER TABLE `featured_content` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `file_storage`
 --
 
@@ -1238,202 +664,6 @@ CREATE TABLE `groups` (
 LOCK TABLES `groups` WRITE;
 /*!40000 ALTER TABLE `groups` DISABLE KEYS */;
 /*!40000 ALTER TABLE `groups` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `guest_orders`
---
-
-DROP TABLE IF EXISTS `guest_orders`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `guest_orders` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `guest_id` varchar(50) DEFAULT NULL,
-  `full_name` varchar(100) DEFAULT NULL,
-  `email` varchar(100) DEFAULT NULL,
-  `phone` varchar(20) DEFAULT NULL,
-  `address` text DEFAULT NULL,
-  `payment_reference` varchar(100) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `guest_orders`
---
-
-LOCK TABLES `guest_orders` WRITE;
-/*!40000 ALTER TABLE `guest_orders` DISABLE KEYS */;
-/*!40000 ALTER TABLE `guest_orders` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `hero_banners`
---
-
-DROP TABLE IF EXISTS `hero_banners`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `hero_banners` (
-  `banner_id` int(11) NOT NULL,
-  `banner_title` varchar(100) NOT NULL,
-  `banner_description` varchar(255) DEFAULT NULL,
-  `button_label` varchar(50) DEFAULT NULL,
-  `button_link` varchar(255) DEFAULT NULL,
-  `banner_image` varchar(255) NOT NULL,
-  `display_order` int(11) DEFAULT 1,
-  `is_active` tinyint(1) DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `hero_banners`
---
-
-LOCK TABLES `hero_banners` WRITE;
-/*!40000 ALTER TABLE `hero_banners` DISABLE KEYS */;
-/*!40000 ALTER TABLE `hero_banners` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `home_top_content`
---
-
-DROP TABLE IF EXISTS `home_top_content`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `home_top_content` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `header` varchar(100) NOT NULL,
-  `content` text NOT NULL,
-  `is_active` tinyint(1) DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `home_top_content`
---
-
-LOCK TABLES `home_top_content` WRITE;
-/*!40000 ALTER TABLE `home_top_content` DISABLE KEYS */;
-/*!40000 ALTER TABLE `home_top_content` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `homepage_media`
---
-
-DROP TABLE IF EXISTS `homepage_media`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `homepage_media` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `title` varchar(255) NOT NULL,
-  `media_type` enum('image','video') NOT NULL DEFAULT 'image',
-  `file_path` varchar(500) NOT NULL,
-  `file_type` varchar(100) NOT NULL,
-  `file_size` int(11) DEFAULT NULL,
-  `display_order` int(11) DEFAULT 0,
-  `is_active` tinyint(1) DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `homepage_media`
---
-
-LOCK TABLES `homepage_media` WRITE;
-/*!40000 ALTER TABLE `homepage_media` DISABLE KEYS */;
-/*!40000 ALTER TABLE `homepage_media` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `house_plans`
---
-
-DROP TABLE IF EXISTS `house_plans`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `house_plans` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `title` varchar(255) NOT NULL,
-  `slug` varchar(255) NOT NULL,
-  `description` text NOT NULL,
-  `short_description` text NOT NULL,
-  `base_price` decimal(10,2) NOT NULL,
-  `estimated_build_cost` decimal(10,2) DEFAULT NULL,
-  `bedrooms` int(11) NOT NULL DEFAULT 0,
-  `bathrooms` decimal(3,1) NOT NULL DEFAULT 0.0,
-  `floors` varchar(50) NOT NULL,
-  `garage_spaces` varchar(50) NOT NULL,
-  `square_feet` int(11) DEFAULT NULL,
-  `square_meters` decimal(10,2) DEFAULT NULL,
-  `plan_style` enum('modern','contemporary','traditional','rustic','farmhouse','colonial','custom') DEFAULT 'modern',
-  `features` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`features`)),
-  `main_image` varchar(255) NOT NULL,
-  `thumb_image` varchar(255) NOT NULL,
-  `additional_images` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`additional_images`)),
-  `additional_thumbs` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`additional_thumbs`)),
-  `architectural_pdf` varchar(255) NOT NULL,
-  `structural_details` varchar(255) DEFAULT NULL,
-  `civil_details` varchar(255) DEFAULT NULL,
-  `mechanical_details` varchar(255) DEFAULT NULL,
-  `electrical_details` varchar(255) DEFAULT NULL,
-  `plumbing_details` varchar(255) DEFAULT NULL,
-  `interior_details` varchar(255) DEFAULT NULL,
-  `cost_estimates` varchar(255) DEFAULT NULL,
-  `bills_materials` varchar(255) NOT NULL,
-  `engineering_drawings` varchar(255) NOT NULL,
-  `status` enum('active','draft') DEFAULT 'draft',
-  `created_by` int(11) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `house_plans`
---
-
-LOCK TABLES `house_plans` WRITE;
-/*!40000 ALTER TABLE `house_plans` DISABLE KEYS */;
-/*!40000 ALTER TABLE `house_plans` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `image_likes`
---
-
-DROP TABLE IF EXISTS `image_likes`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `image_likes` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `image_name` varchar(255) NOT NULL,
-  `session_id` varchar(255) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `image_likes`
---
-
-LOCK TABLES `image_likes` WRITE;
-/*!40000 ALTER TABLE `image_likes` DISABLE KEYS */;
-/*!40000 ALTER TABLE `image_likes` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -1626,33 +856,6 @@ LOCK TABLES `invoices` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `ip`
---
-
-DROP TABLE IF EXISTS `ip`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `ip` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `ip_address` varchar(200) NOT NULL,
-  `browser` varchar(200) NOT NULL,
-  `os` varchar(200) NOT NULL,
-  `description` text NOT NULL,
-  `time` int(11) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `ip`
---
-
-LOCK TABLES `ip` WRITE;
-/*!40000 ALTER TABLE `ip` DISABLE KEYS */;
-/*!40000 ALTER TABLE `ip` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `job_queue`
 --
 
@@ -1750,32 +953,6 @@ CREATE TABLE `leaves` (
 LOCK TABLES `leaves` WRITE;
 /*!40000 ALTER TABLE `leaves` DISABLE KEYS */;
 /*!40000 ALTER TABLE `leaves` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `location_bins`
---
-
-DROP TABLE IF EXISTS `location_bins`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `location_bins` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `location_id` int(11) NOT NULL,
-  `code` varchar(50) DEFAULT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `location_bins`
---
-
-LOCK TABLES `location_bins` WRITE;
-/*!40000 ALTER TABLE `location_bins` DISABLE KEYS */;
-/*!40000 ALTER TABLE `location_bins` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -1912,98 +1089,6 @@ LOCK TABLES `mpesa_transactions` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `mwanacare_enrollment`
---
-
-DROP TABLE IF EXISTS `mwanacare_enrollment`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `mwanacare_enrollment` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `full_name` varchar(150) NOT NULL,
-  `email` varchar(150) NOT NULL,
-  `phone` varchar(50) NOT NULL,
-  `school_name` varchar(150) DEFAULT NULL,
-  `student_name` varchar(150) DEFAULT NULL,
-  `insurance_type` varchar(100) DEFAULT 'Student Coverage',
-  `message` text DEFAULT NULL,
-  `status` varchar(50) DEFAULT 'pending',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `mwanacare_enrollment`
---
-
-LOCK TABLES `mwanacare_enrollment` WRITE;
-/*!40000 ALTER TABLE `mwanacare_enrollment` DISABLE KEYS */;
-/*!40000 ALTER TABLE `mwanacare_enrollment` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `newsletter_subscribers`
---
-
-DROP TABLE IF EXISTS `newsletter_subscribers`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `newsletter_subscribers` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `email` varchar(100) NOT NULL,
-  `discount_code` varchar(20) NOT NULL,
-  `status` enum('active','unsubscribed','bounced') DEFAULT 'active',
-  `subscribed_at` datetime NOT NULL,
-  `unsubscribed_at` datetime DEFAULT NULL,
-  `last_notified` datetime DEFAULT NULL,
-  `ip_address` varchar(45) DEFAULT NULL,
-  `user_agent` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `newsletter_subscribers`
---
-
-LOCK TABLES `newsletter_subscribers` WRITE;
-/*!40000 ALTER TABLE `newsletter_subscribers` DISABLE KEYS */;
-/*!40000 ALTER TABLE `newsletter_subscribers` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `notes`
---
-
-DROP TABLE IF EXISTS `notes`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `notes` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `tenant_id` int(11) NOT NULL DEFAULT 0,
-  `title` varchar(255) NOT NULL,
-  `content` text DEFAULT NULL,
-  `color` varchar(50) DEFAULT 'bg-primary',
-  `created_by` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `notes`
---
-
-LOCK TABLES `notes` WRITE;
-/*!40000 ALTER TABLE `notes` DISABLE KEYS */;
-/*!40000 ALTER TABLE `notes` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `order_items`
 --
 
@@ -2084,58 +1169,6 @@ CREATE TABLE `orders` (
 LOCK TABLES `orders` WRITE;
 /*!40000 ALTER TABLE `orders` DISABLE KEYS */;
 /*!40000 ALTER TABLE `orders` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `partners`
---
-
-DROP TABLE IF EXISTS `partners`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `partners` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) DEFAULT NULL,
-  `logo` varchar(255) DEFAULT NULL,
-  `website_url` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `partners`
---
-
-LOCK TABLES `partners` WRITE;
-/*!40000 ALTER TABLE `partners` DISABLE KEYS */;
-/*!40000 ALTER TABLE `partners` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `password_resets`
---
-
-DROP TABLE IF EXISTS `password_resets`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `password_resets` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) NOT NULL,
-  `token` varchar(255) NOT NULL,
-  `expires_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `password_resets`
---
-
-LOCK TABLES `password_resets` WRITE;
-/*!40000 ALTER TABLE `password_resets` DISABLE KEYS */;
-/*!40000 ALTER TABLE `password_resets` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2235,37 +1268,6 @@ LOCK TABLES `payments` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `paystack_payments`
---
-
-DROP TABLE IF EXISTS `paystack_payments`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `paystack_payments` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `email` varchar(255) NOT NULL,
-  `user_id` int(11) NOT NULL,
-  `amount` int(11) NOT NULL,
-  `status` varchar(255) NOT NULL,
-  `transaction` varchar(200) NOT NULL,
-  `reference` varchar(200) NOT NULL,
-  `message` text NOT NULL,
-  `date` datetime NOT NULL DEFAULT current_timestamp(),
-  `checkout_type` varchar(20) DEFAULT 'registered',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `paystack_payments`
---
-
-LOCK TABLES `paystack_payments` WRITE;
-/*!40000 ALTER TABLE `paystack_payments` DISABLE KEYS */;
-/*!40000 ALTER TABLE `paystack_payments` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `pending_stock_movements`
 --
 
@@ -2315,32 +1317,6 @@ LOCK TABLES `pending_stock_movements` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `permission`
---
-
-DROP TABLE IF EXISTS `permission`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `permission` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `permission` varchar(255) NOT NULL,
-  `created_by` int(11) NOT NULL,
-  `date` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `permission`
---
-
-LOCK TABLES `permission` WRITE;
-/*!40000 ALTER TABLE `permission` DISABLE KEYS */;
-INSERT INTO `permission` VALUES (1,'add_product',9,'2023-08-29 12:54:13'),(2,'edit_product',9,'2023-08-29 12:54:16'),(3,'add_users',9,'2023-08-29 12:54:19'),(4,'delete_category',9,'2023-08-29 12:54:29'),(5,'delete_groups',9,'2023-08-29 12:54:33'),(6,'delete_product',9,'2023-08-29 12:54:38'),(7,'add_category',9,'2023-08-29 12:54:50'),(9,'add_groups',9,'2023-08-29 12:55:03'),(10,'set-delete-password',9,'2023-08-29 12:55:12'),(11,'send_messages',9,'2023-08-29 12:55:32'),(12,'add-rights',9,'2023-08-29 12:56:21'),(13,'delete-user',9,'2023-08-29 12:57:34'),(14,'edit-user',9,'2023-08-29 12:57:43'),(15,'create_invoice',1,'2025-05-30 09:34:28'),(16,'create_quote',1,'2025-05-30 09:37:13'),(17,'send_email',-1,'2025-05-30 10:12:35'),(19,'create_project',-1,'2025-05-30 10:13:20'),(20,'edit_project',-1,'2025-05-30 10:13:40'),(21,'delete_project',-1,'2025-05-30 10:13:49'),(22,'view_report',-1,'2025-05-30 10:14:04'),(23,'customers',-1,'2025-05-30 10:14:18'),(24,'create_customer',-1,'2025-05-30 10:14:27'),(25,'edit_customer',-1,'2025-05-30 10:14:35'),(26,'delete_customer',-1,'2025-05-30 10:14:42'),(27,'view_customer',-1,'2025-05-30 10:15:12'),(28,'view_projects',-1,'2025-05-30 10:15:30'),(29,'create_debit',-1,'2025-05-30 10:15:48'),(30,'transaction_categories',-1,'2025-05-30 10:16:12'),(31,'settings',-1,'2025-05-30 10:16:33'),(32,'create_privileges',-1,'2025-05-30 10:17:05'),(33,'taxes',-1,'2025-07-26 12:01:31'),(34,'company_profile',-1,'2026-07-23 15:17:13');
-/*!40000 ALTER TABLE `permission` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `permissions`
 --
 
@@ -2365,33 +1341,6 @@ LOCK TABLES `permissions` WRITE;
 /*!40000 ALTER TABLE `permissions` DISABLE KEYS */;
 INSERT INTO `permissions` VALUES (1,'all_users','Allow All Users','users','2025-09-23 23:31:58'),(2,'read_users','Read Users','users','2025-09-23 23:31:58'),(3,'write_users','Write Users','users','2025-09-23 23:31:58'),(4,'create_users','Create Users','users','2025-09-23 23:31:58'),(5,'delete_users','Delete Users','users','2025-09-23 23:31:58'),(6,'import_users','Import Users','users','2025-09-23 23:31:58'),(7,'export_users','Export Users','users','2025-09-23 23:31:58'),(8,'all_roles','Allow All Roles','roles','2025-09-23 23:31:58'),(9,'read_roles','Read Roles','roles','2025-09-23 23:31:58'),(10,'write_roles','Write Roles','roles','2025-09-23 23:31:58'),(11,'create_roles','Create Roles','roles','2025-09-23 23:31:58'),(12,'delete_roles','Delete Roles','roles','2025-09-23 23:31:58'),(13,'all_products','Allow All Products','products','2025-09-23 23:31:58'),(14,'read_products','Read Products','products','2025-09-23 23:31:58'),(15,'write_products','Write Products','products','2025-09-23 23:31:58'),(16,'create_products','Create Products','products','2025-09-23 23:31:58'),(17,'delete_products','Delete Products','products','2025-09-23 23:31:58'),(18,'import_products','Import Products','products','2025-09-23 23:31:58'),(19,'export_products','Export Products','products','2025-09-23 23:31:58'),(20,'all_inventory','Allow All Inventory','inventory','2025-09-23 23:31:58'),(21,'read_inventory','Read Inventory','inventory','2025-09-23 23:31:58'),(22,'write_inventory','Write Inventory','inventory','2025-09-23 23:31:58'),(23,'create_inventory','Create Inventory','inventory','2025-09-23 23:31:58'),(24,'delete_inventory','Delete Inventory','inventory','2025-09-23 23:31:58'),(25,'all_sales','Allow All Sales','sales','2025-09-23 23:31:58'),(26,'read_sales','Read Sales','sales','2025-09-23 23:31:58'),(27,'write_sales','Write Sales','sales','2025-09-23 23:31:58'),(28,'create_sales','Create Sales','sales','2025-09-23 23:31:58'),(29,'delete_sales','Delete Sales','sales','2025-09-23 23:31:58'),(30,'export_sales','Export Sales','sales','2025-09-23 23:31:58'),(31,'all_purchases','Allow All Purchases','purchases','2025-09-23 23:31:58'),(32,'read_purchases','Read Purchases','purchases','2025-09-23 23:31:58'),(33,'write_purchases','Write Purchases','purchases','2025-09-23 23:31:58'),(34,'create_purchases','Create Purchases','purchases','2025-09-23 23:31:58'),(35,'delete_purchases','Delete Purchases','purchases','2025-09-23 23:31:58'),(36,'all_customers','Allow All Customers','customers','2025-09-23 23:31:58'),(37,'read_customers','Read Customers','customers','2025-09-23 23:31:58'),(38,'write_customers','Write Customers','customers','2025-09-23 23:31:58'),(39,'create_customers','Create Customers','customers','2025-09-23 23:31:58'),(40,'delete_customers','Delete Customers','customers','2025-09-23 23:31:58'),(41,'import_customers','Import Customers','customers','2025-09-23 23:31:58'),(42,'export_customers','Export Customers','customers','2025-09-23 23:31:58'),(43,'all_suppliers','Allow All Suppliers','suppliers','2025-09-23 23:31:58'),(44,'read_suppliers','Read Suppliers','suppliers','2025-09-23 23:31:58'),(45,'write_suppliers','Write Suppliers','suppliers','2025-09-23 23:31:58'),(46,'create_suppliers','Create Suppliers','suppliers','2025-09-23 23:31:58'),(47,'delete_suppliers','Delete Suppliers','suppliers','2025-09-23 23:31:58'),(48,'all_reports','Allow All Reports','reports','2025-09-23 23:31:58'),(49,'read_reports','Read Reports','reports','2025-09-23 23:31:58'),(50,'export_reports','Export Reports','reports','2025-09-23 23:31:58'),(51,'all_accounting','Allow All Accounting','accounting','2025-09-23 23:31:58'),(52,'read_accounting','Read Accounting','accounting','2025-09-23 23:31:58'),(53,'write_accounting','Write Accounting','accounting','2025-09-23 23:31:58'),(54,'create_accounting','Create Accounting','accounting','2025-09-23 23:31:58'),(55,'delete_accounting','Delete Accounting','accounting','2025-09-23 23:31:58'),(56,'export_accounting','Export Accounting','accounting','2025-09-23 23:31:58'),(57,'all_settings','Allow All Settings','settings','2025-09-23 23:31:58'),(58,'read_settings','Read Settings','settings','2025-09-23 23:31:58'),(59,'write_settings','Write Settings','settings','2025-09-23 23:31:58'),(60,'update_settings','Update Settings','settings','2025-09-23 23:31:58'),(61,'import_accounting','Import Accounting','accounting','2025-09-23 23:32:41'),(62,'import_inventory','Import Inventory','inventory','2025-09-23 23:32:41'),(63,'export_inventory','Export Inventory','inventory','2025-09-23 23:32:41'),(64,'import_purchases','Import Purchases','purchases','2025-09-23 23:32:41'),(65,'export_purchases','Export Purchases','purchases','2025-09-23 23:32:41'),(66,'write_reports','Write Reports','reports','2025-09-23 23:32:41'),(67,'create_reports','Create Reports','reports','2025-09-23 23:32:41'),(68,'delete_reports','Delete Reports','reports','2025-09-23 23:32:41'),(69,'import_reports','Import Reports','reports','2025-09-23 23:32:41'),(70,'import_roles','Import Roles','roles','2025-09-23 23:32:41'),(71,'export_roles','Export Roles','roles','2025-09-23 23:32:42'),(72,'import_sales','Import Sales','sales','2025-09-23 23:32:42'),(73,'create_settings','Create Settings','settings','2025-09-23 23:32:42'),(74,'delete_settings','Delete Settings','settings','2025-09-23 23:32:42'),(75,'import_settings','Import Settings','settings','2025-09-23 23:32:42'),(76,'export_settings','Export Settings','settings','2025-09-23 23:32:42'),(77,'import_suppliers','Import Suppliers','suppliers','2025-09-23 23:32:42'),(78,'export_suppliers','Export Suppliers','suppliers','2025-09-23 23:32:42'),(79,'pos_settings_access','POS Settings','settings','2025-10-21 08:11:01'),(80,'approve_returns','Approve Sale Returns','sales','2025-10-22 16:01:04'),(81,'approve_refunds','Approve Refunds','sales','2025-10-31 22:57:10'),(82,'read_categories','Read Categories','products','2025-11-24 07:45:44'),(83,'write_categories','Write Categories','products','2025-11-24 07:45:44'),(84,'create_categories','Create Categories','products','2025-11-24 07:45:44'),(85,'delete_categories','Delete Categories','products','2025-11-24 07:45:44'),(86,'read_subcategories','Read Sub Categories','products','2025-11-24 07:45:44'),(87,'write_subcategories','Write Sub Categories','products','2025-11-24 07:45:44'),(88,'create_subcategories','Create Sub Categories','products','2025-11-24 07:45:44'),(89,'delete_subcategories','Delete Sub Categories','products','2025-11-24 07:45:44'),(90,'read_brands','Read Brands','products','2025-11-24 07:45:44'),(91,'write_brands','Write Brands','products','2025-11-24 07:45:44'),(92,'create_brands','Create Brands','products','2025-11-24 07:45:44'),(93,'delete_brands','Delete Brands','products','2025-11-24 07:45:44'),(94,'print_barcode','Print Barcode','products','2025-11-24 07:45:44'),(95,'print_qrcode','Print QR Code','products','2025-11-24 07:45:44'),(96,'read_quotations','Read Quotations','sales','2025-11-24 07:47:59'),(97,'write_quotations','Write Quotations','sales','2025-11-24 07:47:59'),(98,'create_quotations','Create Quotations','sales','2025-11-24 07:47:59'),(99,'delete_quotations','Delete Quotations','sales','2025-11-24 07:47:59'),(100,'read_sales_reports','Read Sales Reports','reports','2025-11-24 07:51:21'),(101,'read_purchase_reports','Read Purchase Reports','reports','2025-11-24 07:51:21'),(102,'read_inventory_reports','Read Inventory Reports','reports','2025-11-24 07:51:21'),(103,'read_product_reports','Read Product Reports','reports','2025-11-24 07:51:21'),(104,'read_financial_reports','Read Financial Reports','reports','2025-11-24 07:51:21'),(105,'all_payments','Allow All Payments','payments','2025-12-18 20:11:33'),(106,'read_payments','Read Payments','payments','2025-12-18 20:11:33'),(107,'write_payments','Write Payments','payments','2025-12-18 20:11:33'),(108,'create_payments','Create Payments','payments','2025-12-18 20:11:33'),(109,'delete_payments','Delete Payments','payments','2025-12-18 20:11:33'),(110,'export_payments','Export Payments','payments','2025-12-18 20:11:33'),(111,'process_payments','Process Payments','payments','2025-12-18 20:11:33'),(112,'refund_payments','Refund Payments','payments','2025-12-18 20:11:33'),(113,'view_payment_reports','View Payment Reports','payments','2025-12-18 20:11:33'),(114,'all_ledger','Allow All Ledger','ledger','2025-12-18 20:11:33'),(115,'read_ledger','Read Ledger','ledger','2025-12-18 20:11:33'),(116,'write_ledger','Write Ledger','ledger','2025-12-18 20:11:33'),(117,'export_ledger','Export Ledger','ledger','2025-12-18 20:11:33'),(118,'all_settlements','Allow All Settlements','settlements','2025-12-18 20:11:33'),(119,'read_settlements','Read Settlements','settlements','2025-12-18 20:11:33'),(120,'write_settlements','Write Settlements','settlements','2025-12-18 20:11:33'),(121,'create_settlements','Create Settlements','settlements','2025-12-18 20:11:33'),(122,'process_settlements','Process Settlements','settlements','2025-12-18 20:11:33'),(123,'export_settlements','Export Settlements','settlements','2025-12-18 20:11:33'),(124,'all_vpay_config','Allow All VPAY Config','vpay_config','2025-12-18 20:11:33'),(125,'read_vpay_config','Read VPAY Config','vpay_config','2025-12-18 20:11:33'),(126,'write_vpay_config','Write VPAY Config','vpay_config','2025-12-18 20:11:33'),(127,'update_vpay_config','Update VPAY Config','vpay_config','2025-12-18 20:11:33'),(128,'pos_access','POS Access','pos','2025-12-18 20:11:33'),(129,'process_sales','Process Sales','pos','2025-12-18 20:11:33'),(130,'void_sales','Void Sales','pos','2025-12-18 20:11:33'),(131,'process_refunds','Process Refunds','pos','2025-12-18 20:11:33'),(132,'view_receipts','View Receipts','pos','2025-12-18 20:11:33'),(133,'print_receipts','Print Receipts','pos','2025-12-18 20:11:33'),(134,'manage_tenant_settings','Manage Tenant Settings','tenant','2025-12-18 20:11:33'),(135,'view_tenant_reports','View Tenant Reports','tenant','2025-12-18 20:11:33'),(136,'manage_tenant_users','Manage Tenant Users','tenant','2025-12-18 20:11:33'),(137,'all_leads','Allow All Leads','leads','2026-09-24 18:08:38'),(138,'read_leads','Read Leads','leads','2026-09-24 18:08:39'),(139,'create_leads','Create Leads','leads','2026-09-24 18:08:39'),(140,'edit_leads','Edit Leads','leads','2026-09-24 18:08:39'),(141,'delete_leads','Delete Leads','leads','2026-09-24 18:08:39'),(142,'export_leads','Export Leads','leads','2026-09-24 18:08:39'),(143,'all_proposals','Allow All Proposals','proposals','2026-09-24 18:08:39'),(144,'read_proposals','Read Proposals','proposals','2026-09-24 18:08:39'),(145,'create_proposals','Create Proposals','proposals','2026-09-24 18:08:39'),(146,'edit_proposals','Edit Proposals','proposals','2026-09-24 18:08:39'),(147,'delete_proposals','Delete Proposals','proposals','2026-09-24 18:08:39'),(148,'export_proposals','Export Proposals','proposals','2026-09-24 18:08:39'),(149,'all_invoices','Allow All Invoices','invoices','2026-09-24 18:08:39'),(150,'read_invoices','Read Invoices','invoices','2026-09-24 18:08:39'),(151,'create_invoices','Create Invoices','invoices','2026-09-24 18:08:39'),(152,'edit_invoices','Edit Invoices','invoices','2026-09-24 18:08:39'),(153,'delete_invoices','Delete Invoices','invoices','2026-09-24 18:08:39'),(154,'export_invoices','Export Invoices','invoices','2026-09-24 18:08:39'),(155,'print_invoices','Print Invoices','invoices','2026-09-24 18:08:39'),(156,'all_transactions','Allow All Transactions','transactions','2026-09-24 18:08:39'),(157,'read_transactions','Read Transactions','transactions','2026-09-24 18:08:40'),(158,'create_transactions','Create Transactions','transactions','2026-09-24 18:08:40'),(159,'edit_transactions','Edit Transactions','transactions','2026-09-24 18:08:40'),(160,'delete_transactions','Delete Transactions','transactions','2026-09-24 18:08:40'),(161,'export_transactions','Export Transactions','transactions','2026-09-24 18:08:40'),(162,'all_taxes','Allow All Taxes','taxes','2026-09-24 18:08:40'),(163,'read_taxes','Read Taxes','taxes','2026-09-24 18:08:40'),(164,'create_taxes','Create Taxes','taxes','2026-09-24 18:08:40'),(165,'edit_taxes','Edit Taxes','taxes','2026-09-24 18:08:40'),(166,'delete_taxes','Delete Taxes','taxes','2026-09-24 18:08:40'),(167,'all_expenditures','Allow All Expenditures','expenditures','2026-09-24 18:08:40'),(168,'read_expenditures','Read Expenditures','expenditures','2026-09-24 18:08:40'),(169,'create_expenditures','Create Expenditures','expenditures','2026-09-24 18:08:40'),(170,'edit_expenditures','Edit Expenditures','expenditures','2026-09-24 18:08:40'),(171,'delete_expenditures','Delete Expenditures','expenditures','2026-09-24 18:08:40'),(172,'export_expenditures','Export Expenditures','expenditures','2026-09-24 18:08:40'),(173,'all_projects','Allow All Projects','projects','2026-09-24 18:08:40'),(174,'read_projects','Read Projects','projects','2026-09-24 18:08:40'),(175,'create_projects','Create Projects','projects','2026-09-24 18:08:40'),(176,'edit_projects','Edit Projects','projects','2026-09-24 18:08:40'),(177,'delete_projects','Delete Projects','projects','2026-09-24 18:08:41'),(178,'all_tasks','Allow All Tasks','tasks','2026-09-24 18:08:41'),(179,'read_tasks','Read Tasks','tasks','2026-09-24 18:08:41'),(180,'create_tasks','Create Tasks','tasks','2026-09-24 18:08:41'),(181,'edit_tasks','Edit Tasks','tasks','2026-09-24 18:08:41'),(182,'delete_tasks','Delete Tasks','tasks','2026-09-24 18:08:41'),(183,'all_file_storage','Allow All File Storage','file_storage','2026-09-24 18:08:41'),(184,'read_file_storage','Read Files','file_storage','2026-09-24 18:08:41'),(185,'upload_file_storage','Upload Files','file_storage','2026-09-24 18:08:41'),(186,'delete_file_storage','Delete Files','file_storage','2026-09-24 18:08:41'),(187,'all_sticky_notes','Allow All Sticky Notes','sticky_notes','2026-09-24 18:08:41'),(188,'read_sticky_notes','Read Sticky Notes','sticky_notes','2026-09-24 18:08:41'),(189,'create_sticky_notes','Create Sticky Notes','sticky_notes','2026-09-24 18:08:41'),(190,'delete_sticky_notes','Delete Sticky Notes','sticky_notes','2026-09-24 18:08:41'),(191,'all_employees','Allow All Employees','employees','2026-09-24 18:08:41'),(192,'read_employees','Read Employees','employees','2026-09-24 18:08:41'),(193,'create_employees','Create Employees','employees','2026-09-24 18:08:41'),(194,'edit_employees','Edit Employees','employees','2026-09-24 18:08:41'),(195,'delete_employees','Delete Employees','employees','2026-09-24 18:08:42'),(196,'export_employees','Export Employees','employees','2026-09-24 18:08:42'),(197,'all_salaries','Allow All Payroll','salaries','2026-09-24 18:08:42'),(198,'read_salaries','Read Payroll','salaries','2026-09-24 18:08:42'),(199,'create_salaries','Generate Payroll','salaries','2026-09-24 18:08:42'),(200,'edit_salaries','Edit Payroll','salaries','2026-09-24 18:08:42'),(201,'delete_salaries','Delete Payroll','salaries','2026-09-24 18:08:42'),(202,'export_salaries','Export Payroll','salaries','2026-09-24 18:08:42'),(203,'all_leaves','Allow All Leaves','leaves','2026-09-24 18:08:42'),(204,'read_leaves','Read Leaves','leaves','2026-09-24 18:08:42'),(205,'create_leaves','Apply Leaves','leaves','2026-09-24 18:08:42'),(206,'approve_leaves','Approve Leaves','leaves','2026-09-24 18:08:42'),(207,'reject_leaves','Reject Leaves','leaves','2026-09-24 18:08:42'),(208,'edit_leaves','Edit Leaves','leaves','2026-09-24 18:08:42'),(209,'delete_leaves','Delete Leaves','leaves','2026-09-24 18:08:42'),(210,'all_timesheets','Allow All Timesheets','timesheets','2026-09-24 18:08:42'),(211,'read_timesheets','Read Timesheets','timesheets','2026-09-24 18:08:42'),(212,'create_timesheets','Log Timesheets','timesheets','2026-09-24 18:08:42'),(213,'approve_timesheets','Approve Timesheets','timesheets','2026-09-24 18:08:42'),(214,'reject_timesheets','Reject Timesheets','timesheets','2026-09-24 18:08:42'),(215,'edit_timesheets','Edit Timesheets','timesheets','2026-09-24 18:08:42'),(216,'delete_timesheets','Delete Timesheets','timesheets','2026-09-24 18:08:42'),(217,'all_email_box','Allow All Email Box','communications','2026-09-24 18:08:42'),(218,'read_email_box','Read Emails','communications','2026-09-24 18:08:42'),(219,'send_email_box','Send Emails','communications','2026-09-24 18:08:43'),(220,'all_team_chat','Allow All Team Chat','communications','2026-09-24 18:08:43'),(221,'read_team_chat','Access Chat','communications','2026-09-24 18:08:43'),(222,'send_team_chat','Send Chat Messages','communications','2026-09-24 18:08:43'),(223,'read_company_profile','Read Company Profile','company','2026-09-24 18:08:43'),(224,'edit_company_profile','Edit Company Profile','company','2026-09-24 18:08:43'),(225,'read_subscription','View Subscription','company','2026-09-24 18:08:43'),(226,'manage_subscription','Manage Subscription','company','2026-09-24 18:08:43'),(227,'read_mpesa_setup','View M-Pesa Setup','company','2026-09-24 18:08:43'),(228,'edit_mpesa_setup','Configure M-Pesa','company','2026-09-24 18:08:43'),(229,'all_branches','Allow All Branches','branches','2026-10-03 13:53:03'),(230,'read_branches','Read Branches','branches','2026-10-03 13:53:03'),(231,'create_branches','Create Branches','branches','2026-10-03 13:53:03'),(232,'edit_branches','Edit Branches','branches','2026-10-03 13:53:03'),(233,'delete_branches','Delete Branches','branches','2026-10-03 13:53:04'),(234,'export_branches','Export Branches','branches','2026-10-03 13:53:04'),(235,'switch_branches','Switch Branches','branches','2026-10-03 13:53:04');
 /*!40000 ALTER TABLE `permissions` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `plan_downloads`
---
-
-DROP TABLE IF EXISTS `plan_downloads`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `plan_downloads` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `order_id` int(11) NOT NULL,
-  `file_type` varchar(50) NOT NULL,
-  `downloaded_at` datetime DEFAULT current_timestamp(),
-  `ip_address` varchar(45) DEFAULT NULL,
-  `user_agent` text DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `plan_downloads`
---
-
-LOCK TABLES `plan_downloads` WRITE;
-/*!40000 ALTER TABLE `plan_downloads` DISABLE KEYS */;
-/*!40000 ALTER TABLE `plan_downloads` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2427,68 +1376,6 @@ INSERT INTO `plan_entitlements` VALUES (1,'FREE','invoices','usage',30,'monthly'
 UNLOCK TABLES;
 
 --
--- Table structure for table `portfolio`
---
-
-DROP TABLE IF EXISTS `portfolio`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `portfolio` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `title` varchar(255) NOT NULL,
-  `slug` varchar(255) NOT NULL,
-  `description` text DEFAULT NULL,
-  `images` text NOT NULL,
-  `video_link` varchar(255) DEFAULT NULL,
-  `publish_status` tinyint(1) NOT NULL DEFAULT 1,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `portfolio`
---
-
-LOCK TABLES `portfolio` WRITE;
-/*!40000 ALTER TABLE `portfolio` DISABLE KEYS */;
-/*!40000 ALTER TABLE `portfolio` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `portfolio_projects`
---
-
-DROP TABLE IF EXISTS `portfolio_projects`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `portfolio_projects` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `project_title` varchar(255) NOT NULL,
-  `slug` varchar(255) NOT NULL,
-  `category` varchar(255) NOT NULL,
-  `description_file` varchar(255) NOT NULL,
-  `image_files` text DEFAULT NULL,
-  `publish_status` tinyint(1) DEFAULT 1,
-  `meta_title` varchar(255) DEFAULT NULL,
-  `meta_description_file` varchar(255) DEFAULT NULL,
-  `client` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `portfolio_projects`
---
-
-LOCK TABLES `portfolio_projects` WRITE;
-/*!40000 ALTER TABLE `portfolio_projects` DISABLE KEYS */;
-/*!40000 ALTER TABLE `portfolio_projects` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `pricing_tiers`
 --
 
@@ -2521,33 +1408,6 @@ INSERT INTO `pricing_tiers` VALUES (1,'Free Trial',0.00,0.00,1,'30-day free tria
 UNLOCK TABLES;
 
 --
--- Table structure for table `product_branch_stocks`
---
-
-DROP TABLE IF EXISTS `product_branch_stocks`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `product_branch_stocks` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `tenant_id` int(11) NOT NULL,
-  `product_id` int(11) NOT NULL,
-  `location_id` int(11) NOT NULL,
-  `quantity` decimal(18,4) DEFAULT 0.0000,
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `product_branch_stocks`
---
-
-LOCK TABLES `product_branch_stocks` WRITE;
-/*!40000 ALTER TABLE `product_branch_stocks` DISABLE KEYS */;
-/*!40000 ALTER TABLE `product_branch_stocks` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `product_images`
 --
 
@@ -2570,33 +1430,6 @@ CREATE TABLE `product_images` (
 LOCK TABLES `product_images` WRITE;
 /*!40000 ALTER TABLE `product_images` DISABLE KEYS */;
 /*!40000 ALTER TABLE `product_images` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `product_prices`
---
-
-DROP TABLE IF EXISTS `product_prices`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `product_prices` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `tenant_id` int(11) NOT NULL,
-  `product_id` int(11) NOT NULL,
-  `location_id` int(11) NOT NULL,
-  `price` decimal(15,2) NOT NULL,
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `product_prices`
---
-
-LOCK TABLES `product_prices` WRITE;
-/*!40000 ALTER TABLE `product_prices` DISABLE KEYS */;
-/*!40000 ALTER TABLE `product_prices` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2645,30 +1478,6 @@ CREATE TABLE `product_stocks` (
 LOCK TABLES `product_stocks` WRITE;
 /*!40000 ALTER TABLE `product_stocks` DISABLE KEYS */;
 /*!40000 ALTER TABLE `product_stocks` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `product_suppliers`
---
-
-DROP TABLE IF EXISTS `product_suppliers`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `product_suppliers` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `product_id` int(11) NOT NULL,
-  `supplier_id` int(11) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `product_suppliers`
---
-
-LOCK TABLES `product_suppliers` WRITE;
-/*!40000 ALTER TABLE `product_suppliers` DISABLE KEYS */;
-/*!40000 ALTER TABLE `product_suppliers` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2732,69 +1541,6 @@ LOCK TABLES `products` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `project_expenditure_subtasks`
---
-
-DROP TABLE IF EXISTS `project_expenditure_subtasks`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `project_expenditure_subtasks` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `expenditure_id` int(11) NOT NULL,
-  `description` text NOT NULL,
-  `quantity` int(11) DEFAULT 1,
-  `unit_cost` decimal(12,2) NOT NULL,
-  `tax` decimal(12,2) DEFAULT 0.00,
-  `total_cost` decimal(14,2) GENERATED ALWAYS AS (`quantity` * `unit_cost`) STORED,
-  `created_by` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `project_expenditure_subtasks`
---
-
-LOCK TABLES `project_expenditure_subtasks` WRITE;
-/*!40000 ALTER TABLE `project_expenditure_subtasks` DISABLE KEYS */;
-/*!40000 ALTER TABLE `project_expenditure_subtasks` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `project_expenditures`
---
-
-DROP TABLE IF EXISTS `project_expenditures`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `project_expenditures` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `project_id` int(11) NOT NULL,
-  `description` text NOT NULL,
-  `category` varchar(100) DEFAULT NULL,
-  `quantity` int(11) NOT NULL DEFAULT 1,
-  `unit_cost` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `total_cost` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `is_taxable` tinyint(1) DEFAULT 0,
-  `status` varchar(50) DEFAULT 'Pending',
-  `expenditure_date` datetime DEFAULT current_timestamp(),
-  `created_by` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `project_expenditures`
---
-
-LOCK TABLES `project_expenditures` WRITE;
-/*!40000 ALTER TABLE `project_expenditures` DISABLE KEYS */;
-/*!40000 ALTER TABLE `project_expenditures` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `projects`
 --
 
@@ -2834,63 +1580,6 @@ CREATE TABLE `projects` (
 LOCK TABLES `projects` WRITE;
 /*!40000 ALTER TABLE `projects` DISABLE KEYS */;
 /*!40000 ALTER TABLE `projects` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `promotional_banners`
---
-
-DROP TABLE IF EXISTS `promotional_banners`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `promotional_banners` (
-  `banner_id` int(11) NOT NULL,
-  `banner_title` varchar(100) NOT NULL,
-  `banner_location` varchar(50) NOT NULL,
-  `button_link` varchar(255) DEFAULT NULL,
-  `banner_image` varchar(255) NOT NULL,
-  `display_order` int(11) DEFAULT 1,
-  `is_active` tinyint(1) DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `promotional_banners`
---
-
-LOCK TABLES `promotional_banners` WRITE;
-/*!40000 ALTER TABLE `promotional_banners` DISABLE KEYS */;
-/*!40000 ALTER TABLE `promotional_banners` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `proposal_items`
---
-
-DROP TABLE IF EXISTS `proposal_items`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `proposal_items` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `proposal_id` int(11) NOT NULL,
-  `item_name` varchar(255) NOT NULL,
-  `description` text DEFAULT NULL,
-  `quantity` decimal(12,2) NOT NULL DEFAULT 1.00,
-  `unit_price` decimal(15,2) NOT NULL DEFAULT 0.00,
-  `total` decimal(15,2) NOT NULL DEFAULT 0.00,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `proposal_items`
---
-
-LOCK TABLES `proposal_items` WRITE;
-/*!40000 ALTER TABLE `proposal_items` DISABLE KEYS */;
-/*!40000 ALTER TABLE `proposal_items` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -3019,34 +1708,6 @@ LOCK TABLES `quotations` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `quote_items`
---
-
-DROP TABLE IF EXISTS `quote_items`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `quote_items` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `quote_id` int(11) NOT NULL,
-  `product` varchar(255) DEFAULT NULL,
-  `item_description` text DEFAULT NULL,
-  `qty` int(11) DEFAULT 1,
-  `price` decimal(15,2) DEFAULT 0.00,
-  `total` decimal(15,2) GENERATED ALWAYS AS (`qty` * `price`) STORED,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `quote_items`
---
-
-LOCK TABLES `quote_items` WRITE;
-/*!40000 ALTER TABLE `quote_items` DISABLE KEYS */;
-/*!40000 ALTER TABLE `quote_items` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `quotes`
 --
 
@@ -3099,34 +1760,6 @@ LOCK TABLES `quotes` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `receipts`
---
-
-DROP TABLE IF EXISTS `receipts`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `receipts` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) NOT NULL,
-  `user_id` int(11) NOT NULL,
-  `phone` int(11) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `receipt_name` varchar(255) NOT NULL,
-  `time` int(11) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `receipts`
---
-
-LOCK TABLES `receipts` WRITE;
-/*!40000 ALTER TABLE `receipts` DISABLE KEYS */;
-/*!40000 ALTER TABLE `receipts` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `refunds`
 --
 
@@ -3167,36 +1800,6 @@ CREATE TABLE `refunds` (
 LOCK TABLES `refunds` WRITE;
 /*!40000 ALTER TABLE `refunds` DISABLE KEYS */;
 /*!40000 ALTER TABLE `refunds` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `return_items`
---
-
-DROP TABLE IF EXISTS `return_items`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `return_items` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `return_id` bigint(20) unsigned NOT NULL,
-  `product_id` bigint(20) unsigned NOT NULL,
-  `product_code` varchar(100) NOT NULL,
-  `product_name` varchar(255) DEFAULT NULL,
-  `return_qty` int(11) DEFAULT 1,
-  `unit_price` decimal(15,2) DEFAULT 0.00,
-  `subtotal` decimal(15,2) DEFAULT 0.00,
-  `condition` enum('damaged','defective','wrong-item','customer-remorse','expired','other') DEFAULT 'other',
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `return_items`
---
-
-LOCK TABLES `return_items` WRITE;
-/*!40000 ALTER TABLE `return_items` DISABLE KEYS */;
-/*!40000 ALTER TABLE `return_items` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -3249,34 +1852,6 @@ CREATE TABLE `returns` (
 LOCK TABLES `returns` WRITE;
 /*!40000 ALTER TABLE `returns` DISABLE KEYS */;
 /*!40000 ALTER TABLE `returns` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `reviews`
---
-
-DROP TABLE IF EXISTS `reviews`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `reviews` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `product_id` int(11) NOT NULL,
-  `name` varchar(255) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `rating` int(11) NOT NULL,
-  `comment` longtext NOT NULL,
-  `date` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `reviews`
---
-
-LOCK TABLES `reviews` WRITE;
-/*!40000 ALTER TABLE `reviews` DISABLE KEYS */;
-/*!40000 ALTER TABLE `reviews` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -3369,126 +1944,6 @@ CREATE TABLE `salaries` (
 LOCK TABLES `salaries` WRITE;
 /*!40000 ALTER TABLE `salaries` DISABLE KEYS */;
 /*!40000 ALTER TABLE `salaries` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `sent_emails`
---
-
-DROP TABLE IF EXISTS `sent_emails`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `sent_emails` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `invoice_id` int(10) unsigned NOT NULL,
-  `user_id` int(10) unsigned NOT NULL,
-  `subject` varchar(255) NOT NULL,
-  `message` text DEFAULT NULL,
-  `filename` varchar(255) NOT NULL,
-  `sent_at` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `sent_emails`
---
-
-LOCK TABLES `sent_emails` WRITE;
-/*!40000 ALTER TABLE `sent_emails` DISABLE KEYS */;
-/*!40000 ALTER TABLE `sent_emails` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `settlements`
---
-
-DROP TABLE IF EXISTS `settlements`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `settlements` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `tenant_id` int(11) NOT NULL,
-  `settlement_reference` varchar(50) NOT NULL,
-  `payout_account_id` int(11) NOT NULL,
-  `total_amount` decimal(10,2) NOT NULL,
-  `fee_amount` decimal(10,2) DEFAULT 0.00,
-  `net_amount` decimal(10,2) NOT NULL,
-  `status` enum('pending','processing','completed','failed') DEFAULT 'pending',
-  `ledger_entries` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`ledger_entries`)),
-  `mpesa_response` text DEFAULT NULL,
-  `initiated_at` datetime DEFAULT current_timestamp(),
-  `completed_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `settlements`
---
-
-LOCK TABLES `settlements` WRITE;
-/*!40000 ALTER TABLE `settlements` DISABLE KEYS */;
-/*!40000 ALTER TABLE `settlements` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `shipping`
---
-
-DROP TABLE IF EXISTS `shipping`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `shipping` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) NOT NULL,
-  `first_name` varchar(255) NOT NULL,
-  `last_name` varchar(255) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `phone` varchar(20) NOT NULL,
-  `address` longtext NOT NULL,
-  `city` varchar(100) NOT NULL,
-  `date` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `shipping`
---
-
-LOCK TABLES `shipping` WRITE;
-/*!40000 ALTER TABLE `shipping` DISABLE KEYS */;
-/*!40000 ALTER TABLE `shipping` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `showcase`
---
-
-DROP TABLE IF EXISTS `showcase`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `showcase` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `title` varchar(255) NOT NULL,
-  `sub_title` varchar(255) NOT NULL,
-  `category` varchar(255) NOT NULL,
-  `imagename` varchar(255) NOT NULL,
-  `username` varchar(255) NOT NULL,
-  `time` int(11) NOT NULL,
-  `date` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `showcase`
---
-
-LOCK TABLES `showcase` WRITE;
-/*!40000 ALTER TABLE `showcase` DISABLE KEYS */;
-/*!40000 ALTER TABLE `showcase` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -3616,42 +2071,6 @@ CREATE TABLE `sms_sender_ids` (
 LOCK TABLES `sms_sender_ids` WRITE;
 /*!40000 ALTER TABLE `sms_sender_ids` DISABLE KEYS */;
 /*!40000 ALTER TABLE `sms_sender_ids` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `speakers`
---
-
-DROP TABLE IF EXISTS `speakers`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `speakers` (
-  `speaker_id` int(11) NOT NULL,
-  `speaker_name` varchar(255) NOT NULL,
-  `slug` varchar(255) NOT NULL,
-  `designation` varchar(255) DEFAULT NULL,
-  `organization` varchar(255) DEFAULT NULL,
-  `session_topic` varchar(255) DEFAULT NULL,
-  `bio` text DEFAULT NULL,
-  `photo` text DEFAULT NULL,
-  `meta_title` varchar(255) DEFAULT NULL,
-  `meta_description` varchar(255) DEFAULT NULL,
-  `email` varchar(255) DEFAULT NULL,
-  `phone` varchar(50) DEFAULT NULL,
-  `social_facebook` varchar(255) DEFAULT NULL,
-  `social_twitter` varchar(255) DEFAULT NULL,
-  `social_linkedin` varchar(255) DEFAULT NULL,
-  `date_created` datetime DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `speakers`
---
-
-LOCK TABLES `speakers` WRITE;
-/*!40000 ALTER TABLE `speakers` DISABLE KEYS */;
-/*!40000 ALTER TABLE `speakers` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -3787,34 +2206,6 @@ CREATE TABLE `stock_transfers` (
 LOCK TABLES `stock_transfers` WRITE;
 /*!40000 ALTER TABLE `stock_transfers` DISABLE KEYS */;
 /*!40000 ALTER TABLE `stock_transfers` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `storage_files`
---
-
-DROP TABLE IF EXISTS `storage_files`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `storage_files` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `tenant_id` int(11) NOT NULL DEFAULT 0,
-  `file_name` varchar(255) NOT NULL,
-  `file_path` varchar(255) NOT NULL,
-  `file_size` int(11) NOT NULL DEFAULT 0,
-  `uploaded_by` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `storage_files`
---
-
-LOCK TABLES `storage_files` WRITE;
-/*!40000 ALTER TABLE `storage_files` DISABLE KEYS */;
-/*!40000 ALTER TABLE `storage_files` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -4030,38 +2421,8 @@ CREATE TABLE `taxes` (
 
 LOCK TABLES `taxes` WRITE;
 /*!40000 ALTER TABLE `taxes` DISABLE KEYS */;
-INSERT INTO `taxes` VALUES (1,0,'VAT','VAT',0.00,'percentage','active','2025-07-24 14:23:48'),(2,0,'Withholding Tax','Withholding Tax',0.00,'percentage','active','2025-07-24 14:26:22'); -- ids 3-4 (test rows for a deleted tenant) removed
+INSERT INTO `taxes` VALUES (1,0,'VAT','VAT',0.00,'percentage','active','2025-07-24 14:23:48'),(2,0,'Withholding Tax','Withholding Tax',0.00,'percentage','active','2025-07-24 14:26:22');
 /*!40000 ALTER TABLE `taxes` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `tenant_payout_accounts`
---
-
-DROP TABLE IF EXISTS `tenant_payout_accounts`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `tenant_payout_accounts` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `tenant_id` int(11) NOT NULL,
-  `payout_type` enum('mpesa_till','mpesa_paybill','mpesa_phone','bank_account') NOT NULL,
-  `account_name` varchar(255) DEFAULT NULL,
-  `account_number` varchar(100) DEFAULT NULL,
-  `bank_code` varchar(50) DEFAULT NULL,
-  `is_default` tinyint(1) DEFAULT 0,
-  `is_active` tinyint(1) DEFAULT 1,
-  `created_at` datetime DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `tenant_payout_accounts`
---
-
-LOCK TABLES `tenant_payout_accounts` WRITE;
-/*!40000 ALTER TABLE `tenant_payout_accounts` DISABLE KEYS */;
-/*!40000 ALTER TABLE `tenant_payout_accounts` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -4262,60 +2623,6 @@ LOCK TABLES `usage_records` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `user_edit_logs`
---
-
-DROP TABLE IF EXISTS `user_edit_logs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `user_edit_logs` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `tenant_id` int(11) NOT NULL,
-  `user_id` int(11) DEFAULT NULL,
-  `changed_by` int(11) DEFAULT NULL,
-  `changes` text NOT NULL,
-  `timestamp` datetime DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `user_edit_logs`
---
-
-LOCK TABLES `user_edit_logs` WRITE;
-/*!40000 ALTER TABLE `user_edit_logs` DISABLE KEYS */;
-/*!40000 ALTER TABLE `user_edit_logs` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `user_info`
---
-
-DROP TABLE IF EXISTS `user_info`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `user_info` (
-  `user_id` int(10) NOT NULL,
-  `first_name` varchar(200) NOT NULL,
-  `email` varchar(300) NOT NULL,
-  `password` varchar(300) NOT NULL,
-  `phone` varchar(20) NOT NULL,
-  `country` varchar(255) NOT NULL,
-  `time` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `user_info`
---
-
-LOCK TABLES `user_info` WRITE;
-/*!40000 ALTER TABLE `user_info` DISABLE KEYS */;
-/*!40000 ALTER TABLE `user_info` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `user_preferences`
 --
 
@@ -4370,32 +2677,6 @@ LOCK TABLES `user_sessions` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `user_tokens`
---
-
-DROP TABLE IF EXISTS `user_tokens`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `user_tokens` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) NOT NULL,
-  `token` char(64) NOT NULL,
-  `expires_at` datetime NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `user_tokens`
---
-
-LOCK TABLES `user_tokens` WRITE;
-/*!40000 ALTER TABLE `user_tokens` DISABLE KEYS */;
-/*!40000 ALTER TABLE `user_tokens` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `users`
 --
 
@@ -4447,42 +2728,6 @@ LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES (1,1,1,'Store Administrator','admin','admin@v-commerce.com','$2y$10$1zIIM7za66SOtQP8TOqJ0eJi0Y45.3zoYiB2MI5t7s1oh2prS2INm','+254 700 000 000',NULL,'1',NULL,NULL,'1',NULL,'2026-10-30 19:45:28',NULL,NULL,NULL,NULL,NULL,0,NULL,0,NULL,NULL,NULL,'2026-10-30 19:45:28',NULL,1,NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `users_table`
---
-
-DROP TABLE IF EXISTS `users_table`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `users_table` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `fullname` varchar(255) NOT NULL,
-  `email` varchar(255) NOT NULL,
-  `password_hash` varchar(255) NOT NULL,
-  `avatar` varchar(255) DEFAULT NULL,
-  `role` enum('admin','editor','viewer') NOT NULL DEFAULT 'editor',
-  `theme_preference` enum('dark','light','auto') NOT NULL DEFAULT 'dark',
-  `primary_color` varchar(7) DEFAULT '#1A237E',
-  `accent_color` varchar(7) DEFAULT '#FBC02D',
-  `last_login` timestamp NULL DEFAULT NULL,
-  `login_attempts` int(11) DEFAULT 0,
-  `locked_until` timestamp NULL DEFAULT NULL,
-  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1=active, 0=suspended',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `users_table`
---
-
-LOCK TABLES `users_table` WRITE;
-/*!40000 ALTER TABLE `users_table` DISABLE KEYS */;
-/*!40000 ALTER TABLE `users_table` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -4614,75 +2859,6 @@ LOCK TABLES `warehouses` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `whatsapp_messages`
---
-
-DROP TABLE IF EXISTS `whatsapp_messages`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `whatsapp_messages` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `order_id` int(11) NOT NULL,
-  `message_sid` varchar(100) DEFAULT NULL,
-  `status` enum('sent','delivered','read','failed') DEFAULT 'sent',
-  `sent_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `delivered_at` timestamp NULL DEFAULT NULL,
-  `read_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `whatsapp_messages`
---
-
-LOCK TABLES `whatsapp_messages` WRITE;
-/*!40000 ALTER TABLE `whatsapp_messages` DISABLE KEYS */;
-/*!40000 ALTER TABLE `whatsapp_messages` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `wishlist`
---
-
-DROP TABLE IF EXISTS `wishlist`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE `wishlist` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `product_id` int(11) NOT NULL,
-  `user_id` int(11) NOT NULL,
-  `date` datetime NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `wishlist`
---
-
-LOCK TABLES `wishlist` WRITE;
-/*!40000 ALTER TABLE `wishlist` DISABLE KEYS */;
-/*!40000 ALTER TABLE `wishlist` ENABLE KEYS */;
-UNLOCK TABLES;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
-
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
-/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
-
--- Dump completed on 2026-10-30 19:46:01
-
--- --------------------------------------------------------
-
--- --------------------------------------------------------
--- Services & Job Cards Management Schema
--- --------------------------------------------------------
-
 CREATE TABLE IF NOT EXISTS `service_categories` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
   `tenant_id` INT NOT NULL DEFAULT 1,
@@ -4816,9 +2992,356 @@ INSERT IGNORE INTO `permissions` (`name`, `label`, `module`) VALUES
 ('update_job_status', 'Advance Job Status & Send SMS Alerts', 'job_cards'),
 ('delete_job_cards', 'Cancel / Delete Job Cards', 'job_cards');
 
+-- --------------------------------------------------------
+-- Tables created by in-codebase migrations / schema_sync
+-- (missing from the old dump, extracted verbatim)
+-- --------------------------------------------------------
+
+DROP TABLE IF EXISTS `logistics_zones`;
+  CREATE TABLE `logistics_zones` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `tenant_id` INT(11) NOT NULL DEFAULT 1,
+  `name` VARCHAR(100) NOT NULL,
+  `code` VARCHAR(50) NOT NULL,
+  `description` TEXT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_zone_tenant` (`tenant_id`, `code`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_rates`;
+  CREATE TABLE `logistics_rates` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `tenant_id` INT(11) NOT NULL DEFAULT 1,
+  `origin_zone_id` INT(11) NOT NULL,
+  `dest_zone_id` INT(11) NOT NULL,
+  `service_type` VARCHAR(50) NOT NULL DEFAULT 'standard',
+  `base_weight_kg` DECIMAL(10,2) NOT NULL DEFAULT 1.00,
+  `base_rate` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `per_kg_rate` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `cod_fee_percent` DECIMAL(5,2) NOT NULL DEFAULT 2.00,
+  `insurance_percent` DECIMAL(5,2) NOT NULL DEFAULT 1.00,
+  `estimated_delivery_hours` INT(11) NOT NULL DEFAULT 24,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_rate_tenant` (`tenant_id`, `origin_zone_id`, `dest_zone_id`, `service_type`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_vehicles`;
+  CREATE TABLE `logistics_vehicles` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `tenant_id` INT(11) NOT NULL DEFAULT 1,
+  `plate_number` VARCHAR(50) NOT NULL,
+  `vehicle_type` VARCHAR(50) NOT NULL DEFAULT 'van',
+  `make_model` VARCHAR(100) NULL,
+  `max_payload_kg` DECIMAL(10,2) NOT NULL DEFAULT 1000.00,
+  `cargo_volume_m3` DECIMAL(10,2) NOT NULL DEFAULT 10.00,
+  `current_branch_id` INT(11) NULL,
+  `status` VARCHAR(50) NOT NULL DEFAULT 'available',
+  `insurance_expiry` DATE NULL,
+  `inspection_expiry` DATE NULL,
+  `odometer_km` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `notes` TEXT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_veh_tenant` (`tenant_id`, `status`),
+  KEY `idx_veh_plate` (`tenant_id`, `plate_number`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_drivers`;
+  CREATE TABLE `logistics_drivers` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `tenant_id` INT(11) NOT NULL DEFAULT 1,
+  `user_id` INT(11) NULL,
+  `name` VARCHAR(150) NOT NULL,
+  `phone` VARCHAR(50) NOT NULL,
+  `email` VARCHAR(150) NULL,
+  `national_id` VARCHAR(50) NULL,
+  `license_number` VARCHAR(50) NULL,
+  `license_classes` VARCHAR(50) NULL,
+  `default_vehicle_id` INT(11) NULL,
+  `home_branch_id` INT(11) NULL,
+  `status` VARCHAR(50) NOT NULL DEFAULT 'available',
+  `rating` DECIMAL(3,2) NOT NULL DEFAULT 5.00,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_drv_tenant` (`tenant_id`, `status`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_shipments`;
+  CREATE TABLE `logistics_shipments` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `uuid` VARCHAR(64) NOT NULL,
+  `tenant_id` INT(11) NOT NULL DEFAULT 1,
+  `waybill_number` VARCHAR(60) NOT NULL,
+  `origin_branch_id` INT(11) NULL,
+  `dest_branch_id` INT(11) NULL,
+  `origin_zone_id` INT(11) NULL,
+  `dest_zone_id` INT(11) NULL,
+  `service_type` VARCHAR(50) NOT NULL DEFAULT 'standard',
+  `sender_customer_id` INT(11) NULL,
+  `sender_name` VARCHAR(150) NOT NULL,
+  `sender_phone` VARCHAR(50) NOT NULL,
+  `sender_email` VARCHAR(150) NULL,
+  `sender_address` TEXT NULL,
+  `sender_city` VARCHAR(100) NULL,
+  `receiver_customer_id` INT(11) NULL,
+  `receiver_name` VARCHAR(150) NOT NULL,
+  `receiver_phone` VARCHAR(50) NOT NULL,
+  `receiver_email` VARCHAR(150) NULL,
+  `receiver_address` TEXT NULL,
+  `receiver_city` VARCHAR(100) NULL,
+  `package_type` VARCHAR(50) NOT NULL DEFAULT 'parcel',
+  `item_description` TEXT NULL,
+  `piece_count` INT(11) NOT NULL DEFAULT 1,
+  `actual_weight_kg` DECIMAL(10,2) NOT NULL DEFAULT 1.00,
+  `length_cm` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `width_cm` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `height_cm` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `volumetric_weight_kg` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `chargeable_weight_kg` DECIMAL(10,2) NOT NULL DEFAULT 1.00,
+  `declared_value` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `freight_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `insurance_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `handling_fee` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `cod_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `total_charges` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `payment_mode` VARCHAR(50) NOT NULL DEFAULT 'prepaid',
+  `payment_status` VARCHAR(50) NOT NULL DEFAULT 'unpaid',
+  `payment_method` VARCHAR(50) NULL,
+  `current_status` VARCHAR(50) NOT NULL DEFAULT 'booked',
+  `current_location` VARCHAR(150) NULL,
+  `assigned_driver_id` INT(11) NULL,
+  `assigned_vehicle_id` INT(11) NULL,
+  `trip_id` INT(11) NULL,
+  `special_instructions` TEXT NULL,
+  `pod_recipient_name` VARCHAR(150) NULL,
+  `pod_recipient_phone` VARCHAR(50) NULL,
+  `pod_recipient_id_no` VARCHAR(50) NULL,
+  `pod_signature_image` LONGTEXT NULL,
+  `pod_photo_path` VARCHAR(255) NULL,
+  `pod_notes` TEXT NULL,
+  `booked_at` DATETIME NULL,
+  `dispatched_at` DATETIME NULL,
+  `delivered_at` DATETIME NULL,
+  `created_by` INT(11) NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_ship_uuid` (`uuid`),
+  UNIQUE KEY `idx_ship_wb` (`waybill_number`),
+  KEY `idx_ship_tenant` (`tenant_id`, `current_status`),
+  KEY `idx_ship_route` (`origin_branch_id`, `dest_branch_id`),
+  KEY `idx_ship_driver` (`assigned_driver_id`),
+  KEY `idx_ship_trip` (`trip_id`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `logistics_shipments` ADD COLUMN master_consolidation_id INT NULL;
+ALTER TABLE `logistics_shipments` ADD COLUMN container_id INT NULL;
+ALTER TABLE `logistics_shipments` ADD COLUMN hs_code VARCHAR(30) NULL;
+ALTER TABLE `logistics_shipments` ADD COLUMN incoterms ENUM('EXW','FCA','CPT','CIP','DAP','DPU','DDP','FAS','FOB','CFR','CIF') DEFAULT 'DAP';
+ALTER TABLE `logistics_shipments` ADD COLUMN customs_declared_value DECIMAL(12,2) NULL DEFAULT 0.00;
+ALTER TABLE `logistics_shipments` ADD COLUMN customs_currency VARCHAR(10) DEFAULT 'USD';
+ALTER TABLE `logistics_shipments` ADD COLUMN customs_channel ENUM('green','yellow','red','exempt') DEFAULT 'green';
+ALTER TABLE `logistics_shipments` ADD COLUMN customs_entry_no VARCHAR(100) NULL;
+ALTER TABLE `logistics_shipments` ADD COLUMN duty_payable DECIMAL(12,2) DEFAULT 0.00;
+ALTER TABLE `logistics_shipments` ADD COLUMN temp_min DECIMAL(5,2) NULL;
+ALTER TABLE `logistics_shipments` ADD COLUMN temp_max DECIMAL(5,2) NULL;
+ALTER TABLE `logistics_shipments` ADD COLUMN temp_actual DECIMAL(5,2) NULL;
+
+DROP TABLE IF EXISTS `logistics_shipment_logs`;
+  CREATE TABLE `logistics_shipment_logs` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `shipment_id` INT(11) NOT NULL,
+  `tenant_id` INT(11) NOT NULL DEFAULT 1,
+  `status` VARCHAR(50) NOT NULL,
+  `location` VARCHAR(150) NULL,
+  `actor_id` INT(11) NULL,
+  `actor_name` VARCHAR(100) NULL,
+  `notes` TEXT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_log_shipment` (`shipment_id`),
+  KEY `idx_log_tenant` (`tenant_id`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_trips`;
+  CREATE TABLE `logistics_trips` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `uuid` VARCHAR(64) NOT NULL,
+  `tenant_id` INT(11) NOT NULL DEFAULT 1,
+  `trip_number` VARCHAR(60) NOT NULL,
+  `origin_branch_id` INT(11) NULL,
+  `dest_branch_id` INT(11) NULL,
+  `origin_hub_name` VARCHAR(150) NULL,
+  `dest_hub_name` VARCHAR(150) NULL,
+  `vehicle_id` INT(11) NULL,
+  `driver_id` INT(11) NULL,
+  `status` VARCHAR(50) NOT NULL DEFAULT 'draft',
+  `scheduled_departure` DATETIME NULL,
+  `actual_departure` DATETIME NULL,
+  `actual_arrival` DATETIME NULL,
+  `total_shipments` INT(11) NOT NULL DEFAULT 0,
+  `total_pieces` INT(11) NOT NULL DEFAULT 0,
+  `total_weight_kg` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `notes` TEXT NULL,
+  `created_by` INT(11) NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_trip_uuid` (`uuid`),
+  UNIQUE KEY `idx_trip_num` (`trip_number`),
+  KEY `idx_trip_tenant` (`tenant_id`, `status`),
+  KEY `idx_trip_veh` (`vehicle_id`),
+  KEY `idx_trip_drv` (`driver_id`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_trip_shipments`;
+  CREATE TABLE `logistics_trip_shipments` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `trip_id` INT(11) NOT NULL,
+  `shipment_id` INT(11) NOT NULL,
+  `loaded_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `received_at` DATETIME NULL,
+  `status` VARCHAR(50) NOT NULL DEFAULT 'loaded',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_trip_shipment` (`trip_id`, `shipment_id`),
+  KEY `idx_ts_shipment` (`shipment_id`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_consolidations`;
+  CREATE TABLE `logistics_consolidations` (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id INT NOT NULL DEFAULT 1,
+  master_manifest_no VARCHAR(100) NOT NULL UNIQUE,
+  type ENUM('air_freight', 'ocean_freight', 'rail_freight', 'road_convoy') NOT NULL DEFAULT 'ocean_freight',
+  carrier_code VARCHAR(30) NULL,
+  carrier_name VARCHAR(150) NOT NULL,
+  vessel_or_flight VARCHAR(150) NULL,
+  voyage_or_flight_no VARCHAR(50) NULL,
+  origin_port_code VARCHAR(50) NOT NULL,
+  origin_port_name VARCHAR(150) NULL,
+  destination_port_code VARCHAR(50) NOT NULL,
+  destination_port_name VARCHAR(150) NULL,
+  transshipment_port VARCHAR(100) NULL,
+  departure_date DATETIME NULL,
+  eta_date DATETIME NULL,
+  ata_date DATETIME NULL,
+  status ENUM('draft', 'booked', 'departed', 'in_transit', 'arrived', 'customs_hold', 'cleared', 'deconsolidated', 'closed') NOT NULL DEFAULT 'booked',
+  customs_manifest_no VARCHAR(100) NULL,
+  customs_status ENUM('pending', 'green_channel', 'yellow_channel', 'red_channel', 'released') NOT NULL DEFAULT 'pending',
+  total_pieces INT NOT NULL DEFAULT 0,
+  total_weight_kg DECIMAL(12, 3) NOT NULL DEFAULT 0.000,
+  total_volume_cbm DECIMAL(12, 3) NOT NULL DEFAULT 0.000,
+  notes TEXT NULL,
+  created_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_tenant (tenant_id),
+  INDEX idx_type (type),
+  INDEX idx_status (status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_containers`;
+  CREATE TABLE `logistics_containers` (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id INT NOT NULL DEFAULT 1,
+  container_no VARCHAR(20) NOT NULL UNIQUE,
+  iso_type ENUM('20GP', '40GP', '40HC', '45HC', '20RF', '40RF', 'FlatRack', 'OpenTop', 'Tank') NOT NULL DEFAULT '40HC',
+  shipping_line VARCHAR(100) NOT NULL,
+  consolidation_id INT NULL,
+  seal_no_1 VARCHAR(50) NULL,
+  seal_no_2 VARCHAR(50) NULL,
+  tare_weight_kg DECIMAL(10, 2) NOT NULL DEFAULT 3800.00,
+  payload_capacity_kg DECIMAL(10, 2) NOT NULL DEFAULT 28000.00,
+  vgm_weight_kg DECIMAL(10, 2) NULL,
+  vgm_method ENUM('Method_1_Weighing', 'Method_2_Calculation') DEFAULT 'Method_1_Weighing',
+  vgm_verifier VARCHAR(150) NULL,
+  terminal_name VARCHAR(150) DEFAULT 'KPA Container Terminal 2',
+  yard_block VARCHAR(10) DEFAULT 'B3',
+  yard_bay VARCHAR(10) DEFAULT '14',
+  yard_row VARCHAR(10) DEFAULT '04',
+  yard_tier VARCHAR(10) DEFAULT '02',
+  gate_in_date DATETIME NULL,
+  gate_out_date DATETIME NULL,
+  eir_in_no VARCHAR(50) NULL,
+  eir_out_no VARCHAR(50) NULL,
+  free_days INT NOT NULL DEFAULT 7,
+  demurrage_daily_rate DECIMAL(10, 2) NOT NULL DEFAULT 45.00,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  demurrage_start_date DATE NULL,
+  demurrage_incurred DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  is_reefer TINYINT(1) NOT NULL DEFAULT 0,
+  reefer_temp_setpoint DECIMAL(5, 2) NULL,
+  reefer_temp_current DECIMAL(5, 2) NULL,
+  reefer_status ENUM('normal', 'warning', 'alarm', 'off') DEFAULT 'off',
+  status ENUM('expected', 'berthed', 'discharged', 'yard_stowed', 'customs_held', 'gate_out_transit', 'empty_returned') NOT NULL DEFAULT 'yard_stowed',
+  damage_inspection_notes TEXT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_tenant (tenant_id),
+  INDEX idx_consolidation (consolidation_id),
+  INDEX idx_status (status),
+  INDEX idx_yard_pos (yard_block, yard_bay, yard_row)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `logistics_hs_codes`;
+  CREATE TABLE `logistics_hs_codes` (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  hs_code VARCHAR(30) NOT NULL UNIQUE,
+  description VARCHAR(255) NOT NULL,
+  duty_rate_percent DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+  vat_rate_percent DECIMAL(5, 2) NOT NULL DEFAULT 16.00,
+  excise_rate_percent DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+  idf_fee_percent DECIMAL(5, 2) NOT NULL DEFAULT 3.50,
+  rdl_fee_percent DECIMAL(5, 2) NOT NULL DEFAULT 2.00,
+  category VARCHAR(100) NULL,
+  is_prohibited TINYINT(1) NOT NULL DEFAULT 0,
+  requires_permit TINYINT(1) NOT NULL DEFAULT 0,
+  permit_issuing_agency VARCHAR(100) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_code (hs_code),
+  INDEX idx_cat (category)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `job_card_payments`;
+  CREATE TABLE `job_card_payments` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `tenant_id` INT NOT NULL DEFAULT 1,
+  `job_card_id` INT NOT NULL,
+  `customer_id` INT NULL,
+  `amount` DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+  `payment_method` VARCHAR(50) NOT NULL DEFAULT 'cash',
+  `payment_type` ENUM('deposit', 'installment', 'full_settlement') NOT NULL DEFAULT 'deposit',
+  `reference` VARCHAR(150) NULL,
+  `notes` TEXT NULL,
+  `received_by` INT NULL,
+  `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+  INDEX (`tenant_id`),
+  INDEX (`job_card_id`),
+  INDEX (`customer_id`),
+  INDEX (`created_at`),
+  INDEX (`payment_method`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Enterprise logistics permissions (2026_11_21 migration)
+INSERT IGNORE INTO `permissions` (`name`, `label`, `module`) VALUES
+('manage_consolidations', 'Manage Master Consolidations & Bills of Lading', 'logistics'),
+('manage_containers', 'Manage ISO Containers, Yard Slots & EIR', 'logistics'),
+('manage_customs_compliance', 'Manage Customs HS Codes & Tariff Compliance', 'logistics'),
+('manage_terminal_yard', 'Port Authority Terminal & Demurrage Billing', 'logistics');
+INSERT INTO `role_permissions` (`role_id`, `permission_id`, `tenant_id`, `granted`)
+SELECT 1, `id`, 1, 1 FROM `permissions` WHERE `name` IN ('manage_consolidations', 'manage_containers', 'manage_customs_compliance', 'manage_terminal_yard');
+
 -- ============================================================================
 -- END OF LIVE CLEAN SQL
--- Default admin login:  username "admin" / email admin@v-commerce.com
+-- Default admin login: username "admin" / email admin@v-commerce.com
 -- (password unchanged from local default - change it after first login)
 -- ============================================================================
 SET FOREIGN_KEY_CHECKS = 1;
