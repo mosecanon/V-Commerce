@@ -1106,7 +1106,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						<img src="<?= $base_url ?>images/v-commerce-new-logo.webp" alt="<?= $site_name ?>" loading="lazy">
 					</a>
 					<a href="<?= url('/dashboard') ?>" class="logo logo-white">
-						<img src="<?= $base_url ?>images/veenlogowhite.webp" alt="<?= $site_name ?>" loading="lazy">
+						<img src="<?= $base_url ?>images/v-commerce-white-logo.webp" alt="<?= $site_name ?>" loading="lazy">
 					</a>
 					<a href="<?= url('/dashboard') ?>" class="logo-small">
 						<img src="<?= $base_url ?>images/v-commerce-new-logo.webp" alt="<?= $site_name ?>" loading="lazy">
@@ -2095,7 +2095,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						<img src="<?= $base_url ?>images/v-commerce-new-logo.webp" alt="<?= $site_name ?>" loading="lazy">
 					</a>
 					<a href="<?= url('dashboard') ?>" class="logo logo-white">
-						<img src="<?= $base_url ?>images/veenlogowhite.webp" alt="<?= $site_name ?>" loading="lazy">
+						<img src="<?= $base_url ?>images/v-commerce-white-logo.webp" alt="<?= $site_name ?>" loading="lazy">
 					</a>
 					<a href="<?= url('dashboard') ?>" class="logo-small">
 						<img src="<?= $base_url ?>images/v-commerce-new-logo.webp" alt="<?= $site_name ?>" loading="lazy">

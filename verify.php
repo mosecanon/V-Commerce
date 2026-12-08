@@ -20,7 +20,7 @@ include_once 'inc/page_head.php';
                                     <img src="images/veenlogo.webp" alt="<?= $site_name ?>" loading="lazy">
                                 </div>
                                 <a href="index.php" class="login-logo logo-white">
-                                    <img src="images/veenlogo.webp" alt="<?= $site_name ?>" loading="lazy">
+                                    <img src="images/v-commerce-white-logo.webp" alt="<?= $site_name ?>" loading="lazy">
                                 </a>
 
 

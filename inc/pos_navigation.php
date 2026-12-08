@@ -114,7 +114,7 @@ $base_url = $protocol . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_N
 						<img src="images/veenlogo.webp" alt="<?= $site_name ?>" loading="lazy">
 					</a>
 					<a href="dashboard.php" class="logo logo-white">
-						<img src="images/veenlogowhite.webp" alt="<?= $site_name ?>" loading="lazy">
+						<img src="images/v-commerce-white-logo.webp" alt="<?= $site_name ?>" loading="lazy">
 					</a>
 					<a href="dashboard.php" class="logo-small">
 						<img src="images/veenlogo.webp" alt="<?= $site_name ?>" loading="lazy">
@@ -274,7 +274,7 @@ $base_url = $protocol . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_N
 						<img src="images/veenlogo.webp" alt="<?= $site_name ?>" loading="lazy">
 					</a>
 					<a href="dashboard.php" class="logo logo-white">
-						<img src="images/veenlogowhite.webp" alt="<?= $site_name ?>" loading="lazy">
+						<img src="images/v-commerce-white-logo.webp" alt="<?= $site_name ?>" loading="lazy">
 					</a>
 					<a href="dashboard.php" class="logo-small">
 						<img src="images/veenlogo.webp" alt="<?= $site_name ?>" loading="lazy">

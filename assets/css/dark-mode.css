@@ -636,3 +636,11 @@ select option,
   color: var(--vc-text) !important;
 }
 
+
+/* Dark mode logo: white V-Commerce logo (images/v-commerce-white-logo.webp) */
+[data-theme="dark"] .sidebar .sidebar-logo .logo-normal {
+  display: none !important;
+}
+[data-theme="dark"] .sidebar .sidebar-logo .logo-white {
+  display: block !important;
+}
