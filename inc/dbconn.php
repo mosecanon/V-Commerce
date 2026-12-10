@@ -18,6 +18,17 @@ if (session_status() === PHP_SESSION_NONE) {
 //session_destroy();
 
 //require "../vendor/autoload.php"; // PHPMailer
+
+// Load project-root .env (DB_HOST, DB_NAME, DB_USER, DB_PASS, ...) BEFORE
+// reading any getenv() below, otherwise .env values never reach the DB
+// connection (inc/env.php was previously only loaded later, via functions.php).
+if (file_exists(__DIR__ . '/env.php')) {
+    require_once __DIR__ . '/env.php';
+    if (class_exists('Environment')) {
+        Environment::load();
+    }
+}
+
 $db_host = getenv('DB_HOST') ?: '127.0.0.1';
 $db_port = 3306;
 if (getenv('DB_PORT')) {
