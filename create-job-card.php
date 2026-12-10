@@ -502,29 +502,14 @@ $isLocked = ($isClosed && !$canEditClosed);
 <script>
 const ServiceNotify = {
     toast: function(type, message, title = '') {
-        if (typeof Swal !== 'undefined') {
-            const Toast = Swal.mixin({
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 3500,
-                timerProgressBar: true,
-                didOpen: (toast) => {
-                    toast.addEventListener('mouseenter', Swal.stopTimer);
-                    toast.addEventListener('mouseleave', Swal.resumeTimer);
-                }
-            });
-            Toast.fire({
-                icon: type,
-                title: title ? `<strong>${title}</strong><br>${message}` : message
-            });
-        } else if (typeof showToast === 'function') {
-            showToast(message, type === 'error' ? 'danger' : 'success');
-        } else if (typeof toastr !== 'undefined') {
-            toastr[type](message);
-        } else {
-            console.log(`[${type}]`, message);
+        // Central modern system (assets/js/modern-alerts.js)
+        if (window.AppAlert && window.AppAlert[type]) {
+            return window.AppAlert[type](message, title || undefined);
         }
+        if (window.__vcShowToast) {
+            return window.__vcShowToast(message, type, title);
+        }
+        console.log(`[${type}]`, message);
     },
     success: function(msg, title = '') { this.toast('success', msg, title); },
     error: function(msg, title = '') { this.toast('error', msg, title); },
@@ -548,10 +533,8 @@ const ServiceNotify = {
                     onConfirm();
                 }
             });
-        } else {
-            if (confirm(options.title + (options.text ? '\n' + options.text : ''))) {
-                onConfirm();
-            }
+        } else if (window.AppConfirm) {
+            window.AppConfirm({ title: options.title || 'Are you sure?', text: options.text || '', confirmText: options.confirmText || 'Yes, proceed', cancelText: options.cancelText || 'Cancel', icon: options.icon || 'warning' }).then(function (ok) { if (ok) onConfirm(); });
         }
     }
 };

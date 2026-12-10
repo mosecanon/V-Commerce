@@ -1,11 +1,7 @@
+// Modern notifications: delegate to the central system (assets/js/modern-alerts.js)
 function showToast(message, type = "success") {
-    let toastEl = document.getElementById("toastMsg");
-    if (!toastEl) return;
-    toastEl.classList.remove("text-bg-success", "text-bg-danger");
-    toastEl.classList.add(type === "success" ? "text-bg-success" : "text-bg-danger");
-    toastEl.querySelector(".toast-body").innerText = message;
-    let toast = new bootstrap.Toast(toastEl, { delay: 3000 });
-    toast.show();
+    if (window.__vcShowToast) return window.__vcShowToast(message, type);
+    if (window.console) console.log(message);
 }
 
 $(document).ready(function() {

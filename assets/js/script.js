@@ -6,23 +6,8 @@ Template Name: POS - Bootstrap Admin Template
 
 $(document).ready(function(){
 
-	// Global Toastr Configuration (Top-Right, high z-index, visible above all views)
-	if (typeof toastr !== 'undefined') {
-		toastr.options = {
-			closeButton: true,
-			progressBar: true,
-			positionClass: "toast-top-right",
-			preventDuplicates: false,
-			showDuration: "300",
-			hideDuration: "1000",
-			timeOut: "4500",
-			extendedTimeOut: "1000",
-			showEasing: "swing",
-			hideEasing: "linear",
-			showMethod: "fadeIn",
-			hideMethod: "fadeOut"
-		};
-	}
+	// Notifications are handled centrally by assets/js/modern-alerts.js
+	// (AppAlert / window.showToast / window.toastr shim). No Toastr config here.
 
 	// Variables declarations
 	var $wrapper = $('.main-wrapper');
@@ -1755,15 +1740,7 @@ $(document).ready(function(){
 	  function percentageToDegrees(percentage) {  
 		return percentage / 100 * 360  
 	  }
-	  const bottomcenterToast2 = document.querySelectorAll('.delete-toast-btn');
-	  const bottomcentertoastExample2 = document.querySelectorAll('.delete-toast');
-  
-	  bottomcenterToast2.forEach((a, index) => {
-	  a.addEventListener('click', () => {
-	  const toast = new bootstrap.Toast(bottomcentertoastExample2[index]);
-	  toast.show();
-	  });
-	});
+	// (Legacy demo .delete-toast handlers removed — all notifications go through assets/js/modern-alerts.js)
 
 	
 	// Active Payment

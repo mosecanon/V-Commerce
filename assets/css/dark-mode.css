@@ -11,7 +11,7 @@
   --vc-surface-2: #1c2330;
   --vc-border: #30363d;
   --vc-text: #e6edf3;
-  --vc-text-muted: #8b949e;
+  --vc-text-muted: #a9b4c0;
   --vc-sidebar-bg: #161b22;
   --vc-sidebar-text: #c9d1d9;
   --vc-sidebar-hover: rgba(23, 111, 184, 0.15);
@@ -636,6 +636,134 @@ select option,
   color: var(--vc-text) !important;
 }
 
+/* ===================================================================
+   DARK MODE READABILITY PASS
+   Goal: every text is legible in dark mode. Bootstrap's light-mode
+   text colours (#146c43, #6c757d, #0d6efd...) and light utility
+   backgrounds (.bg-light/.bg-white) were designed for white pages.
+   =================================================================== */
+
+/* Brighter semantic text colours on dark surfaces */
+[data-theme="dark"] .text-primary { color: #6db3f2 !important; }
+[data-theme="dark"] .text-success { color: #4cc38a !important; }
+[data-theme="dark"] .text-danger { color: #ff8a80 !important; }
+[data-theme="dark"] .text-warning { color: #e3b341 !important; }
+[data-theme="dark"] .text-info { color: #58c4dc !important; }
+[data-theme="dark"] .text-secondary { color: #a9b4c0 !important; }
+[data-theme="dark"] .text-body { color: var(--vc-text) !important; }
+[data-theme="dark"] .text-black-50 { color: #a9b4c0 !important; }
+[data-theme="dark"] .text-muted { color: #a9b4c0 !important; }
+[data-theme="dark"] small { color: inherit; }
+
+/* ...but *-subtle badges keep their light tinted backgrounds, so their
+   text must stay the deep Bootstrap emphasis shades to stay readable. */
+[data-theme="dark"] .bg-primary-subtle { color: #0b5ed7 !important; }
+[data-theme="dark"] .bg-success-subtle { color: #0a3622 !important; }
+[data-theme="dark"] .bg-danger-subtle { color: #58151c !important; }
+[data-theme="dark"] .bg-warning-subtle { color: #664d03 !important; }
+[data-theme="dark"] .bg-info-subtle { color: #055160 !important; }
+[data-theme="dark"] .bg-secondary-subtle { color: #41464b !important; }
+[data-theme="dark"] .bg-light-subtle { color: #495057 !important; }
+[data-theme="dark"] .bg-dark-subtle { color: #212529 !important; }
+
+/* Light utility backgrounds become dark surfaces (paired with the
+   light text forced above, e.g. .text-dark / .card-title content) */
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-light {
+  background-color: var(--vc-surface-2) !important;
+}
+[data-theme="dark"] .table-light {
+  --bs-table-bg: #1c2330 !important;
+  --bs-table-color: #e6edf3 !important;
+  --bs-table-border-color: #30363d !important;
+}
+[data-theme="dark"] .table-light > thead > tr > th {
+  background-color: #232b3a !important;
+  color: #e6edf3 !important;
+}
+
+/* Inline light-grey/white panel backgrounds used across app pages */
+[data-theme="dark"] [style*="background:#f8fafc"],
+[data-theme="dark"] [style*="background: #f8fafc"],
+[data-theme="dark"] [style*="background:#f1f5f9"],
+[data-theme="dark"] [style*="background: #f1f5f9"],
+[data-theme="dark"] [style*="background:#ffffff"],
+[data-theme="dark"] [style*="background: #ffffff"],
+[data-theme="dark"] [style*="background:#fff"],
+[data-theme="dark"] [style*="background: #fff"] {
+  background-color: var(--vc-surface-2) !important;
+}
+
+/* Cloud-sync pill + status box (inline light styles set by sync-manager.js) */
+[data-theme="dark"] #vpos-sync-indicator {
+  background: #1c2330 !important;
+  border-color: #30363d !important;
+}
+[data-theme="dark"] #vpos-sync-text { color: #c9d1d9 !important; }
+[data-theme="dark"] #vpos-modal-status-box {
+  background: #1c2330 !important;
+  border-color: #30363d !important;
+}
+
+/* Placeholders: keep them clearly readable everywhere, incl. header search */
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder,
+[data-theme="dark"] .form-control::placeholder {
+  color: #9fb0c0 !important;
+  opacity: 1 !important;
+}
+[data-theme="dark"] .header .form-control::placeholder,
+[data-theme="dark"] .header input::placeholder {
+  color: #dbe7f3 !important;
+}
+
+/* Outline buttons designed for white pages */
+[data-theme="dark"] .btn-outline-dark {
+  color: #e6edf3 !important;
+  border-color: #6b7684 !important;
+}
+[data-theme="dark"] .btn-outline-dark:hover {
+  background-color: var(--vc-surface-2) !important;
+  color: #e6edf3 !important;
+}
+[data-theme="dark"] .btn-outline-secondary {
+  color: #c9d1d9 !important;
+  border-color: #4b5563 !important;
+}
+[data-theme="dark"] .btn-outline-secondary:hover {
+  background-color: var(--vc-surface-2) !important;
+  color: #e6edf3 !important;
+}
+
+/* Pagination, list groups, checkboxes, code */
+[data-theme="dark"] .page-link {
+  background-color: var(--vc-surface-2) !important;
+  border-color: var(--vc-border) !important;
+  color: var(--vc-text) !important;
+}
+[data-theme="dark"] .page-item.disabled .page-link {
+  background-color: var(--vc-surface) !important;
+  color: #a9b4c0 !important;
+}
+[data-theme="dark"] .list-group-item {
+  background-color: var(--vc-surface) !important;
+  border-color: var(--vc-border) !important;
+  color: var(--vc-text) !important;
+}
+[data-theme="dark"] .form-check-input {
+  background-color: var(--vc-surface-2) !important;
+  border-color: #8b949e !important;
+}
+[data-theme="dark"] code,
+[data-theme="dark"] pre {
+  color: #7ee0b8 !important;
+}
+[data-theme="dark"] .nav-link:not(.header .nav-link) {
+  color: #c9d1d9 !important;
+}
+[data-theme="dark"] .nav-link.active:not(.header .nav-link) {
+  color: #6db3f2 !important;
+}
 
 /* Dark mode logo: white V-Commerce logo (images/v-commerce-white-logo.webp) */
 [data-theme="dark"] .sidebar .sidebar-logo .logo-normal {
@@ -650,7 +778,7 @@ select option,
    Grey-on-dark icons were invisible in dark mode: header dropdown
    pill chevrons (border #646B72), .form-select chevron (#6b7280 on a
    now-dark field), Select2 arrows (#888), native select arrows,
-   date/time picker indicators and modal close (x) buttons.
+   date/time picker indicators and modal close (×) buttons.
    =================================================================== */
 
 /* Native controls (select arrows, scrollbars, date pickers) go dark */
@@ -701,8 +829,9 @@ select option,
   opacity: 0.8;
 }
 
-/* Modal close (x) buttons: black glyph on dark modal surface */
+/* Modal close (×) buttons: black glyph on dark modal surface */
 [data-theme="dark"] .modal-content .btn-close {
   filter: invert(1);
   opacity: 0.85;
 }
+

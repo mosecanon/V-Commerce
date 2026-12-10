@@ -3,8 +3,10 @@ while (ob_get_level()) ob_end_clean();
 ini_set('display_errors', 0);      
 error_reporting(E_ALL);
 
-require 'inc/dbconn.php';
-require '../vendor/autoload.php';
+require_once 'inc/dbconn.php';
+if (file_exists(__DIR__ . '/vendor/autoload.php')) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}
 
 use Predis\Client;
 
@@ -27,8 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$tenant_id = $_SESSION['tenant_id'] ?? null;
-if (!$tenant_id) {
+$tenant_id = (int)($_SESSION['tenant_id'] ?? 0);
+$user_id   = (int)($_SESSION['uid'] ?? $_SESSION['user_id'] ?? 0);
+if ($tenant_id <= 0 || $user_id <= 0) {
     echo json_encode(["success" => false, "message" => "Not authenticated"]);
     exit;
 }
@@ -86,9 +89,9 @@ try {
 
     // ---- Insert ------------------------------------------------------------
     $stmt = $pdo->prepare(
-        "INSERT INTO categories (tenant_id, name, slug, status) VALUES (?, ?, ?, ?)"
+        "INSERT INTO categories (tenant_id, name, slug, status, created_by) VALUES (?, ?, ?, ?, ?)"
     );
-    $stmt->execute([$tenant_id, $name, $slug, $status]);
+    $stmt->execute([$tenant_id, $name, $slug, $status, $user_id]);
     $newId = (int) $pdo->lastInsertId();
 
     // ---- Invalidate cache --------------------------------------------------

@@ -3,38 +3,7 @@ let order = {}; // order items
 // ===========================
 // SIMPLE TOAST FUNCTION
 // ===========================
-function showToast(message, type = "info") {
-	const existing = document.getElementById("toast-msg");
-	if (existing) existing.remove();
-
-	const toast = document.createElement("div");
-	toast.id = "toast-msg";
-	toast.textContent = message;
-
-	let bgColor = "#333";
-	if (type === "success") bgColor = "#28a745";
-	else if (type === "error") bgColor = "#dc3545";
-	else if (type === "warning") bgColor = "#ffc107";
-
-	Object.assign(toast.style, {
-		position: "fixed",
-		bottom: "20px",
-		right: "20px",
-		background: bgColor,
-		color: "#fff",
-		padding: "10px 18px",
-		borderRadius: "8px",
-		fontSize: "14px",
-		boxShadow: "0 4px 10px rgba(0,0,0,0.2)",
-		zIndex: 9999,
-		transition: "opacity 0.4s ease",
-		opacity: "0.95",
-	});
-
-	document.body.appendChild(toast);
-	setTimeout(() => toast.style.opacity = "0", 2200);
-	setTimeout(() => toast.remove(), 2600);
-}
+function showToast(message, type) { if (window.__vcShowToast) return window.__vcShowToast(message, type || 'info', '', 2500); if (window.console) console.log(message); }
 
 document.addEventListener("DOMContentLoaded", () => {
 	const searchInput = document.querySelector('.search-pos input');
@@ -294,10 +263,11 @@ document.addEventListener("DOMContentLoaded", () => {
 	}
 
 	clearOrderBtn.addEventListener('click', () => {
-		if (confirm("Clear entire order list?")) {
+		window.AppConfirm("Clear entire order list?").then(function (ok) { if (ok) {
 			order = {};
 			renderOrder();
 		}
+		});
 	});
 
 	// ===========================

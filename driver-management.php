@@ -283,6 +283,7 @@ $dMetrics = [
     </div>
 </div>
 
+<?php include_once("inc/footer.php"); ?>
 <script>
 function openDriverModal() {
     $('#drv_id').val('0');
@@ -294,6 +295,7 @@ function openDriverModal() {
     $('#drv_lic_cls').val('B');
     $('#drv_status').val('available');
     $('#drv_veh').val('');
+    $('#drv_branch').val('');
     $('#drvModalTitle').html('<i class="ti ti-id-badge text-primary me-2"></i>Register Driver / Courier');
     $('#modalDriver').modal('show');
 }
@@ -324,25 +326,27 @@ $(document).ready(function() {
             btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i>Save Driver Record');
             if (res.success) {
                 $('#modalDriver').modal('hide');
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'success', title: 'Success', text: res.message, timer: 1500, showConfirmButton: false });
+                if (window.AppAlert) {
+                    AppAlert.success(res.message).then(function() { location.reload(); });
                 } else {
-                    alert(res.message);
+                    if (window.__vcNativeAlert) { window.__vcNativeAlert(res.message); }
+                    location.reload();
                 }
-                setTimeout(function() { location.reload(); }, 500);
             } else {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'error', title: 'Error', text: res.message });
-                } else {
-                    alert(res.message);
+                if (window.AppAlert) {
+                    AppAlert.error(res.message || 'Could not save this driver record.');
+                } else if (window.__vcNativeAlert) {
+                    window.__vcNativeAlert(res.message || 'Could not save this driver record.');
                 }
             }
         }, 'json').fail(function() {
             btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i>Save Driver Record');
-            alert('Network connection error.');
+            if (window.AppAlert) {
+                AppAlert.error('Could not reach the logistics server. Please try again.', 'Network Error');
+            } else if (window.__vcNativeAlert) {
+                window.__vcNativeAlert('Network connection error.');
+            }
         });
     });
 });
 </script>
-
-<?php include_once("inc/footer.php"); ?>

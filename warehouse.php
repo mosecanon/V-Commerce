@@ -557,11 +557,11 @@ $(document).on('click', '.edit-warehouse-btn', function () {
                 // Status checkbox
                 $('#editWarehouseForm input[name="status"]').prop('checked', w.status == 1);
             } else {
-                toastr.error('Warehouse not found');
+                if (window.AppAlert) { AppAlert.error('Warehouse not found'); } else { alert('Warehouse not found'); }
             }
         },
         error: function () {
-            toastr.error('Error fetching warehouse details');
+            if (window.AppAlert) { AppAlert.error('Error fetching warehouse details'); } else { alert('Error fetching warehouse details'); }
         }
     });
 });

@@ -888,15 +888,15 @@ $(document).ready(function () {
                 }
             } else {
                 $brandSelect.empty().append('<option value="">Failed to load brands</option>');
-                if (typeof toastr !== 'undefined') {
-                    toastr.error(res.message || "Failed to load brands");
+                if (window.AppAlert) {
+                    AppAlert.error(res.message || "Failed to load brands");
                 }
             }
         }).fail(function(error) {
             console.error("Error loading brands:", error);
             $brandSelect.empty().append('<option value="">Failed to load brands</option>');
-            if (typeof toastr !== 'undefined') {
-                toastr.error("Failed to load brands");
+            if (window.AppAlert) {
+                AppAlert.error("Failed to load brands");
             }
         });
     }
@@ -960,8 +960,16 @@ $(document).ready(function () {
                 $submitBtn.attr('disabled', false).text(originalText);
                 
                 if(response.status === 'success') {
-                    // Show success message
-                    showToast('Product added successfully!', 'success');
+                    // Show the same modern success dialog used for quick-add brand/category.
+                    if (window.AppAlert) {
+                        AppAlert.success('Product added successfully!', 'Success');
+                    } else if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'success', title: 'Success', text: 'Product added successfully!', confirmButtonText: 'OK' });
+                    } else if (window.__vcNativeAlert) {
+                        window.__vcNativeAlert('Product added successfully!');
+                    } else {
+                        showToast('Product added successfully!', 'success');
+                    }
                     
                     // Reset form
                     $('.add-product-form')[0].reset();
@@ -985,12 +993,6 @@ $(document).ready(function () {
                     // Show error message
                     var errorMsg = response.message || 'Failed to add product';
                     showToast(errorMsg, 'error');
-                    /*
-                    if (typeof toastr !== 'undefined') {
-                        toastr.error(errorMsg);
-                    } else {
-                        alert('Error: ' + errorMsg);
-                    }*/
                     console.error('Error Details:', response);
                 }
             },
@@ -1000,8 +1002,8 @@ $(document).ready(function () {
                 
                 // Show error
                 var errorMsg = 'AJAX Error: ' + error;
-                if (typeof toastr !== 'undefined') {
-                    toastr.error(errorMsg);
+                if (window.AppAlert) {
+                    AppAlert.error(errorMsg);
                 } else {
                     alert('Error: ' + errorMsg);
                 }
@@ -1032,8 +1034,8 @@ $(document).ready(function () {
         // Reset slug
         $('input[name="slug"]').val('');
         
-        if (typeof toastr !== 'undefined') {
-            toastr.info('Form has been reset');
+        if (window.AppAlert) {
+            AppAlert.info('Form has been reset');
         }
     });
 
@@ -1111,8 +1113,8 @@ $(document).ready(function () {
                     $('#quickAddCategoryModal').modal('hide');
                     $('#quickAddCategoryForm')[0].reset();
                     
-                    if (typeof toastr !== 'undefined') {
-                        toastr.success('Category added successfully!');
+                    if (window.AppAlert) {
+                        AppAlert.success('Category added successfully!', 'Success');
                     } else {
                         alert('Category added successfully!');
                     }
@@ -1185,8 +1187,8 @@ $(document).ready(function () {
                     $('#quickAddSubcategoryModal').modal('hide');
                     $('#quickAddSubcategoryForm')[0].reset();
                     
-                    if (typeof toastr !== 'undefined') {
-                        toastr.success('Sub Category added successfully!');
+                    if (window.AppAlert) {
+                        AppAlert.success('Sub Category added successfully!', 'Success');
                     } else {
                         alert('Sub Category added successfully!');
                     }
@@ -1248,8 +1250,8 @@ $(document).ready(function () {
                     $('#quickAddBrandModal').modal('hide');
                     $('#quickAddBrandForm')[0].reset();
                     
-                    if (typeof toastr !== 'undefined') {
-                        toastr.success('Brand added successfully!');
+                    if (window.AppAlert) {
+                        AppAlert.success('Brand added successfully!', 'Success');
                     } else {
                         alert('Brand added successfully!');
                     }
@@ -1301,8 +1303,8 @@ $(document).ready(function () {
                     $('#quickAddSupplierModal').modal('hide');
                     $('#quickAddSupplierForm')[0].reset();
 
-                    if (typeof toastr !== 'undefined') {
-                        toastr.success('Supplier added successfully!');
+                    if (window.AppAlert) {
+                        AppAlert.success('Supplier added successfully!', 'Success');
                     } else if (typeof showToast === 'function') {
                         showToast('Supplier added successfully!');
                     } else {
@@ -1321,4 +1323,8 @@ $(document).ready(function () {
     });
 });
 
-</script>
+</script>;
+
+</script>;
+
+</script>>

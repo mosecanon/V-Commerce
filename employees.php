@@ -159,7 +159,7 @@ $paged_employees = array_slice($employees, $offset, $per_page);
   <div class="col-md-4">
     <div class="card border-0 shadow-sm text-center">
       <div class="card-body py-3">
-        <div class="text-primary fw-bolder" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($total_emp) ?></div>
+        <div class="text-primary fw-bolder" id="statTotalEmp" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($total_emp) ?></div>
         <small class="text-muted fw-bold text-uppercase" style="font-size:11px; letter-spacing:0.5px;">Total Employees</small>
       </div>
     </div>
@@ -167,7 +167,7 @@ $paged_employees = array_slice($employees, $offset, $per_page);
   <div class="col-md-4">
     <div class="card border-0 shadow-sm text-center">
       <div class="card-body py-3">
-        <div class="text-success fw-bolder" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($active_emp) ?></div>
+        <div class="text-success fw-bolder" id="statActiveEmp" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($active_emp) ?></div>
         <small class="text-muted fw-bold text-uppercase" style="font-size:11px; letter-spacing:0.5px;">Active Staff</small>
       </div>
     </div>
@@ -175,7 +175,7 @@ $paged_employees = array_slice($employees, $offset, $per_page);
   <div class="col-md-4">
     <div class="card border-0 shadow-sm text-center">
       <div class="card-body py-3">
-        <div class="text-info fw-bolder" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($departments) ?></div>
+        <div class="text-info fw-bolder" id="statDeptCount" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($departments) ?></div>
         <small class="text-muted fw-bold text-uppercase" style="font-size:11px; letter-spacing:0.5px;">Active Departments</small>
       </div>
     </div>
@@ -221,7 +221,7 @@ $paged_employees = array_slice($employees, $offset, $per_page);
         <thead class="table-light">
           <tr><th>#</th><th>Code</th><th>Name</th><th>Department</th><th>Position</th><th>Email</th><th>Phone</th><th>Salary</th><th>Status</th><th class="text-end">Actions</th></tr>
         </thead>
-        <tbody>
+        <tbody id="employeesTableBody">
           <?php if (empty($paged_employees)): ?>
           <tr id="noEmpRow"><td colspan="10" class="text-center text-muted py-5">No employees registered yet.</td></tr>
           <?php else: ?>
@@ -289,7 +289,8 @@ $paged_employees = array_slice($employees, $offset, $per_page);
         <h5 class="modal-title">Add Employee</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <form method="POST" action="api/employees/create.php">
+      <form method="POST" action="api/employees/create.php" id="addEmployeeForm">
+        <input type="hidden" name="ajax" value="1">
         <input type="hidden" name="tenant_id" value="<?= $tenant_id ?>">
         <div class="modal-body">
           <div class="row g-3">
@@ -329,7 +330,7 @@ $paged_employees = array_slice($employees, $offset, $per_page);
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary"><i class="ti ti-check me-1"></i> Save Employee</button>
+          <button type="submit" class="btn btn-primary" id="addEmployeeSubmitBtn"><i class="ti ti-check me-1"></i> Save Employee</button>
         </div>
       </form>
     </div>
@@ -429,6 +430,127 @@ function liveFilterEmployees(query) {
         }
     });
 }
+
+/* ---------- Add Employee: AJAX submit (no page reload) + modern success dialog ---------- */
+function empEscapeHtml(value) {
+    var d = document.createElement('div');
+    d.textContent = (value === null || value === undefined) ? '' : String(value);
+    return d.innerHTML;
+}
+
+function buildEmployeeRow(emp, canEdit, canDelete) {
+    var tr = document.createElement('tr');
+    tr.className = 'emp-row';
+    var status = emp.status || 'active';
+    var salaryText = emp.salary_formatted !== undefined && emp.salary_formatted !== null ? emp.salary_formatted : emp.salary;
+    tr.innerHTML = '<td>1</td>'
+        + '<td><span class="badge bg-light text-dark border fw-bold">' + empEscapeHtml(emp.employee_code || '') + '</span></td>'
+        + '<td><strong>' + empEscapeHtml(emp.name || '') + '</strong></td>'
+        + '<td>' + empEscapeHtml(emp.department || 'General') + '</td>'
+        + '<td>' + empEscapeHtml(emp.position || 'Staff') + '</td>'
+        + '<td>' + empEscapeHtml(emp.email || '—') + '</td>'
+        + '<td><span class="text-dark fw-bold">' + empEscapeHtml(emp.phone || '—') + '</span></td>'
+        + '<td>' + empEscapeHtml(salaryText) + '</td>'
+        + '<td><span class="badge bg-' + (status === 'active' ? 'success' : 'secondary') + '">' + empEscapeHtml(status.charAt(0).toUpperCase() + status.slice(1)) + '</span></td>'
+        + '<td class="text-end"><div class="d-inline-flex gap-1"></div></td>';
+
+    var wrap = tr.querySelector('.d-inline-flex');
+    if (canEdit) {
+        var editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-sm btn-outline-primary';
+        editBtn.title = 'Edit';
+        editBtn.innerHTML = '<i class="ti ti-edit"></i>';
+        editBtn.addEventListener('click', function () { openEditEmpModal(emp); });
+        wrap.appendChild(editBtn);
+    }
+    if (canDelete) {
+        var del = document.createElement('a');
+        del.href = 'employees.php?action=delete&id=' + encodeURIComponent(emp.id || '');
+        del.className = 'btn btn-sm btn-outline-danger';
+        del.title = 'Delete';
+        del.setAttribute('data-confirm', 'Are you sure you want to delete employee ' + (emp.name || '') + '?');
+        del.innerHTML = '<i class="ti ti-trash"></i>';
+        wrap.appendChild(del);
+    }
+    return tr;
+}
+
+(function () {
+    var addForm = document.getElementById('addEmployeeForm');
+    if (!addForm || !window.fetch) return; // progressive enhancement: plain POST otherwise
+
+    addForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        var btn = document.getElementById('addEmployeeSubmitBtn');
+        var originalBtnHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Saving...';
+        }
+
+        fetch(addForm.action, {
+            method: 'POST',
+            body: new FormData(addForm),
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        })
+        .then(function (response) {
+            return response.text().then(function (text) {
+                try { return JSON.parse(text); }
+                catch (err) { throw new Error('Unexpected server response. Please try again.'); }
+            });
+        })
+        .then(function (res) {
+            if (res && res.success && res.employee) {
+                // Update the table in place — no page reload.
+                var tbody = document.getElementById('employeesTableBody');
+                if (tbody) {
+                    var noRow = document.getElementById('noEmpRow');
+                    if (noRow) noRow.remove();
+                    tbody.insertBefore(buildEmployeeRow(res.employee, res.can_edit, res.can_delete), tbody.firstChild);
+                    tbody.querySelectorAll('tr.emp-row').forEach(function (row, idx) {
+                        var firstCell = row.querySelector('td');
+                        if (firstCell) firstCell.textContent = idx + 1;
+                    });
+                }
+                if (res.stats) {
+                    var elTotal = document.getElementById('statTotalEmp');
+                    var elActive = document.getElementById('statActiveEmp');
+                    var elDept = document.getElementById('statDeptCount');
+                    if (elTotal) elTotal.textContent = Number(res.stats.total || 0).toLocaleString();
+                    if (elActive) elActive.textContent = Number(res.stats.active || 0).toLocaleString();
+                    if (elDept) elDept.textContent = Number(res.stats.departments || 0).toLocaleString();
+                }
+
+                // Close modal and reset for the next entry (with the next employee code).
+                var modalEl = document.getElementById('addEmpModal');
+                if (window.bootstrap && modalEl) {
+                    var instance = bootstrap.Modal.getInstance(modalEl);
+                    if (instance) instance.hide();
+                }
+                addForm.reset();
+                var codeInput = addForm.querySelector('[name="employee_code"]');
+                if (codeInput && res.next_employee_code) codeInput.value = res.next_employee_code;
+
+                if (window.AppAlert) {
+                    AppAlert.success(res.message || 'Employee added successfully!', 'Success');
+                }
+            } else {
+                var message = (res && res.message) || 'Could not add employee. Please try again.';
+                if (window.AppAlert) { AppAlert.error(message); } else { alert(message); }
+            }
+        })
+        .catch(function (err) {
+            var message = (err && err.message) ? err.message : 'Network error. Please check your connection and try again.';
+            if (window.AppAlert) { AppAlert.error(message); } else { alert(message); }
+        })
+        .finally(function () {
+            if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml; }
+        });
+    });
+})();
 </script>
 
   </div>

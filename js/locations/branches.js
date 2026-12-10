@@ -417,7 +417,7 @@ function exportLocations(format) {
 
 // Toggle location status
 function toggleLocationStatus(locationId, newStatus) {
-    if (confirm(`Are you sure you want to ${newStatus == 1 ? 'activate' : 'deactivate'} this location?`)) {
+    window.AppConfirm(`Are you sure you want to ${newStatus == 1 ? 'activate' : 'deactivate'} this location?`).then(function (ok) { if (ok) {
         $.ajax({
             url: 'api/locations/toggle-status.php',
             type: 'POST',
@@ -438,6 +438,7 @@ function toggleLocationStatus(locationId, newStatus) {
             }
         });
     }
+    });
 }
 
 // Event delegation for dynamic elements
@@ -469,28 +470,10 @@ function debounce(func, wait) {
     };
 }
 
+// Modern notifications: delegate to the central system (assets/js/modern-alerts.js)
 function showNotification(message, type = 'info') {
-    // Create notification element
-    var notification = $(`
-        <div class="toast align-items-center text-bg-${type} border-0 position-fixed" style="top: 20px; right: 20px; z-index: 9999;">
-            <div class="d-flex">
-                <div class="toast-body">
-                    <i class="ti ${type === 'success' ? 'ti-circle-check' : type === 'danger' ? 'ti-alert-circle' : 'ti-info-circle'} me-2"></i>
-                    ${message}
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-            </div>
-        </div>
-    `);
-    
-    $('body').append(notification);
-    var toast = new bootstrap.Toast(notification[0]);
-    toast.show();
-    
-    // Remove after 3 seconds
-    notification.on('hidden.bs.toast', function() {
-        $(this).remove();
-    });
+    if (window.__vcShowToast) return window.__vcShowToast(message, type);
+    if (window.console) console.log(message);
 }
 
 
@@ -705,29 +688,9 @@ $('#restoreForm').on('submit', function (e) {
 });
 
 // Toast Helper with Debug
-function showToast(type, message) {
-  //console.log(`[Toast] Type: ${type} | Message: ${message}`);
-
-  const toast = $(`
-    <div class="toast align-items-center text-bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
-      <div class="d-flex">
-        <div class="toast-body">${message}</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-      </div>
-    </div>
-  `);
-
-  // Ensure toast container exists
-  let container = $('#toastContainer');
-  if (container.length === 0) {
-    console.warn('[Toast] No container found, creating dynamically...');
-    $('body').append('<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3"></div>');
-    container = $('#toastContainer');
-  }
-
-  container.append(toast);
-  const bsToast = new bootstrap.Toast(toast[0]);
-  bsToast.show();
+function showToast() {
+    if (window.__vcShowToast) return window.__vcShowToast.apply(null, arguments);
+    if (window.console) console.log.apply(console, arguments);
 }
 
 $(document).ready(function() {

@@ -509,25 +509,6 @@ function getStatusBadge($status) {
     </div>
 </div>
 
-<!-- Reusable Logistics Modals & Scripts -->
+<!-- Reusable Logistics Modals & Scripts (includes the shared updateTripStatus action) -->
 <?php include_once("inc/logistics-modals.php"); ?>
-
-
-function updateTripStatus(tripId, status) {
-    if (!confirm('Are you sure you want to change the status of this trip to: ' + status.toUpperCase() + '?')) return;
-
-    $.post('ajax/logistics_handler.php', {
-        action: 'update_trip_status',
-        trip_id: tripId,
-        status: status
-    }, function(res) {
-        if (res.success) {
-            LogisticsNotify.success(res.message);
-            setTimeout(function() { location.reload(); }, 600);
-        } else {
-            LogisticsNotify.error(res.message);
-        }
-    }, 'json');
-}
-</script>
-<?php include_once __DIR__ . '/inc/brand-footer.php'; ?>
+<?php include_once("inc/footer.php"); ?>

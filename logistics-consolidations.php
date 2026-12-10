@@ -646,7 +646,7 @@ $(document).ready(function() {
             text: confirmText,
             confirmText: 'Yes, Deconsolidate',
             cancelText: 'Keep Consolidated'
-        }) : Promise.resolve({ isConfirmed: confirm('Break-Bulk Consolidation?\n\n' + confirmText) });
+        }) : (window.AppConfirm ? window.AppConfirm({ title: 'Break-Bulk Consolidation?', text: confirmText, confirmText: 'Yes, Deconsolidate', cancelText: 'Keep Consolidated' }).then(function (ok) { return { isConfirmed: ok }; }) : Promise.resolve({ isConfirmed: false }));
 
         confirmFn.then(function(result) {
             if (result.isConfirmed) {

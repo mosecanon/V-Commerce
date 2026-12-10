@@ -59,7 +59,7 @@ $actionTypes = $pdo->query("SELECT DISTINCT action_type FROM action_logs ORDER B
 
     <!-- Filters -->
     <div class="sa-card p-3 mb-4">
-        <form method="GET" action="activity-logs.php" class="row g-2 align-items-center">
+        <form method="GET" action="<?= saUrl('activity-logs') ?>" class="row g-2 align-items-center">
             <div class="col-md-4">
                 <label class="form-label small fw-bold text-muted mb-1">Filter by Merchant Tenant</label>
                 <select name="tenant_id" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -86,7 +86,7 @@ $actionTypes = $pdo->query("SELECT DISTINCT action_type FROM action_logs ORDER B
 
             <div class="col-md-4 d-flex align-items-end">
                 <?php if ($tenantFilter > 0 || !empty($actionFilter)): ?>
-                    <a href="activity-logs.php" class="btn btn-sm btn-outline-secondary me-2">Clear Filters</a>
+                    <a href="<?= saUrl('activity-logs') ?>" class="btn btn-sm btn-outline-secondary me-2">Clear Filters</a>
                 <?php endif; ?>
                 <button type="submit" class="btn btn-sm btn-primary">Apply Filter</button>
             </div>

@@ -308,6 +308,8 @@ include_once "functions.php";
 <!-- Load and execute javascript code used only in this page -->
 <script src="js/pages/readyInboxCompose.js"></script>
 <script>$(function(){ ReadyInboxCompose.init(); });</script>
+<script src="../assets/plugins/sweetalert/sweetalert2.all.min.js"></script>
+<script src="../assets/js/modern-alerts.js?v=20261209"></script>
 <script>
     $(document).ready(function(){
         $('#success_msg_container').hide();
@@ -376,7 +378,7 @@ include_once "functions.php";
         //Delete group
         $(document).on('click', '#delete_group', function(e) {
             e.preventDefault();
-            if(confirm('Are you sure you want to delete this group') == true) {
+            window.AppConfirm('Are you sure you want to delete this group').then(function (ok) { if (ok) {
                 var group_id = $(this).attr('data-id');
                 document.getElementById("group_id").setAttribute('value', group_id);
                 $('#modal-delete-password').modal('show');
@@ -395,6 +397,7 @@ include_once "functions.php";
                     }
                 })*/
             }
+            }.bind(this));
            
             
         })

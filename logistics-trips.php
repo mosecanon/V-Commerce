@@ -245,27 +245,6 @@ $tMetrics = $tMetricsStmt->fetch(PDO::FETCH_ASSOC);
     </div>
 </div>
 
-<script>
-function updateTripStatus(tripId, status) {
-    if (!confirm('Are you sure you want to change trip status to: ' + status.toUpperCase() + '?')) return;
-
-    $.post('ajax/logistics_handler.php', {
-        action: 'update_trip_status',
-        trip_id: tripId,
-        status: status
-    }, function(res) {
-        if (res.success) {
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({ icon: 'success', title: 'Trip Updated', text: res.message, timer: 1500, showConfirmButton: false });
-            } else {
-                alert(res.message);
-            }
-            setTimeout(function() { location.reload(); }, 500);
-        } else {
-            alert(res.message);
-        }
-    }, 'json');
-}
-</script>
-
+<!-- Reusable Logistics Modals & Scripts (includes the shared updateTripStatus action) -->
+<?php include_once("inc/logistics-modals.php"); ?>
 <?php include_once("inc/footer.php"); ?>

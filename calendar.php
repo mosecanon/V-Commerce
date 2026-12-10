@@ -470,7 +470,7 @@ function handleUpdateEvent(e) {
 
 function handleDeleteCurrentEvent() {
     const id = document.getElementById('edit_event_id').value;
-    if (!id || !confirm('Are you sure you want to cancel and remove this scheduled meeting?')) return;
+    if (!id) return; return window.AppConfirm('Are you sure you want to cancel and remove this scheduled meeting?').then(function (ok) { if (!ok) return;
 
     const formData = new FormData();
     formData.append('action', 'delete');
@@ -496,6 +496,7 @@ function handleDeleteCurrentEvent() {
         }
     })
     .catch(err => alert('Delete error: ' + err));
+    });
 }
 
 function handleEventDrop(info) {

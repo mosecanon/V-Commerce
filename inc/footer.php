@@ -1,12 +1,4 @@
-<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 99999999 !important;">
-	<div id="toastMsg" class="toast align-items-center text-bg-success border-0" role="alert">
-		<div class="d-flex">
-			<div class="toast-body"></div>
-			<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-		</div>
-	</div>
-</div> 
-
+<!-- Modern notifications are handled centrally by assets/js/modern-alerts.js (loaded in inc/navigation.php): window.showToast / AppAlert / toastr shim / AppConfirm. No local toast UI here. -->
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
         <!-- Feather Icon JS -->
 		<script src="<?= $base_url ?>assets/js/feather.min.js"></script>
@@ -46,24 +38,7 @@
 <script>
 	$.fn.dataTable.ext.errMode = 'none';
 
-function showToast(message, type = "success") {
-    let toastEl = document.getElementById("toastMsg");
-
-    // Remove old classes
-    toastEl.classList.remove("text-bg-success", "text-bg-danger");
-
-    // Add new type class
-    toastEl.classList.add(type === "success" ? "text-bg-success" : "text-bg-danger");
-
-    // Set message
-    toastEl.querySelector(".toast-body").innerText = message;
-
-    // Show toast
-    let toast = new bootstrap.Toast(toastEl);
-    toast.show();
-}
-
-
+// showToast() is provided globally by assets/js/modern-alerts.js (window.showToast / window.__vcShowToast).
 
 
 // Universal Modal jQuery / Bootstrap 5 compatibility bridge

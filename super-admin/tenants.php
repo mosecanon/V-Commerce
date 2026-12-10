@@ -77,21 +77,21 @@ $countPending = (int)$pdo->query("SELECT COUNT(*) FROM tenants WHERE (status = '
     <div class="sa-card p-3 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div class="btn-group" role="group">
-                <a href="tenants.php" class="btn btn-sm <?= ($filter === 'all') ? 'btn-primary' : 'btn-outline-secondary' ?>">
+                <a href="<?= saUrl('tenants') ?>" class="btn btn-sm <?= ($filter === 'all') ? 'btn-primary' : 'btn-outline-secondary' ?>">
                     All Tenants <span class="badge bg-light text-dark ms-1"><?= $countAll ?></span>
                 </a>
-                <a href="tenants.php?filter=active" class="btn btn-sm <?= ($filter === 'active') ? 'btn-success' : 'btn-outline-secondary' ?>">
+                <a href="<?= saUrl('tenants') ?>?filter=active" class="btn btn-sm <?= ($filter === 'active') ? 'btn-success' : 'btn-outline-secondary' ?>">
                     Active <span class="badge bg-light text-dark ms-1"><?= $countActive ?></span>
                 </a>
-                <a href="tenants.php?filter=suspended" class="btn btn-sm <?= ($filter === 'suspended') ? 'btn-danger' : 'btn-outline-secondary' ?>">
+                <a href="<?= saUrl('tenants') ?>?filter=suspended" class="btn btn-sm <?= ($filter === 'suspended') ? 'btn-danger' : 'btn-outline-secondary' ?>">
                     Suspended <span class="badge bg-light text-dark ms-1"><?= $countSuspended ?></span>
                 </a>
-                <a href="tenants.php?filter=pending" class="btn btn-sm <?= ($filter === 'pending') ? 'btn-warning' : 'btn-outline-secondary' ?>">
+                <a href="<?= saUrl('tenants') ?>?filter=pending" class="btn btn-sm <?= ($filter === 'pending') ? 'btn-warning' : 'btn-outline-secondary' ?>">
                     Pending Setup <span class="badge bg-light text-dark ms-1"><?= $countPending ?></span>
                 </a>
             </div>
 
-            <form method="GET" action="tenants.php" class="d-flex align-items-center gap-2">
+            <form method="GET" action="<?= saUrl('tenants') ?>" class="d-flex align-items-center gap-2">
                 <?php if ($filter !== 'all'): ?>
                     <input type="hidden" name="filter" value="<?= htmlspecialchars($filter) ?>">
                 <?php endif; ?>
@@ -99,7 +99,7 @@ $countPending = (int)$pdo->query("SELECT COUNT(*) FROM tenants WHERE (status = '
                     <span class="input-group-text bg-white border-end-0"><i class="ti ti-search text-muted"></i></span>
                     <input type="text" name="search" class="form-control border-start-0" placeholder="Search business, email, phone..." value="<?= htmlspecialchars($search) ?>">
                     <?php if (!empty($search)): ?>
-                        <a href="tenants.php<?= ($filter !== 'all') ? '?filter=' . urlencode($filter) : '' ?>" class="btn btn-outline-secondary">✕</a>
+                        <a href="<?= saUrl('tenants') ?><?= ($filter !== 'all') ? '?filter=' . urlencode($filter) : '' ?>" class="btn btn-outline-secondary">✕</a>
                     <?php endif; ?>
                     <button class="btn btn-primary" type="submit">Search</button>
                 </div>
@@ -119,6 +119,7 @@ $countPending = (int)$pdo->query("SELECT COUNT(*) FROM tenants WHERE (status = '
                         <th>Health / Engagement</th>
                         <th>Volume &amp; Items</th>
                         <th>SMS Balance</th>
+                        <th>Registered</th>
                         <th>Status</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -126,7 +127,7 @@ $countPending = (int)$pdo->query("SELECT COUNT(*) FROM tenants WHERE (status = '
                 <tbody>
                     <?php if (empty($tenants)): ?>
                         <tr>
-                            <td colspan="8" class="text-center py-5 text-muted">
+                            <td colspan="9" class="text-center py-5 text-muted">
                                 <i class="ti ti-building-off fs-36 d-block mb-2 text-secondary"></i>
                                 <h6 class="fw-bold mb-1">No Tenants Found</h6>
                                 <p class="small text-muted mb-0">No merchant businesses match your current filter criteria.</p>
@@ -206,6 +207,10 @@ $countPending = (int)$pdo->query("SELECT COUNT(*) FROM tenants WHERE (status = '
                                         <?= number_format((int)($t['sms_balance'] ?? 0)) ?>
                                     </span>
                                     <span class="small text-muted">units</span>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold" style="color:var(--sa-text);white-space:nowrap"><?= date('M j, Y', strtotime($t['created_at'])) ?></div>
+                                    <small><?= date('g:i A', strtotime($t['created_at'])) ?> · <?= (function_exists('saTimeAgo') ? saTimeAgo($t['created_at']) : '') ?></small>
                                 </td>
                                 <td>
                                     <?php if ($t['status'] === 'active'): ?>

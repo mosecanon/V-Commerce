@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# M-Pesa vault master key — NEVER commit (lives only on the server)
+inc/.mpesa_master.key
 
 # Aider & Editor files
 .aider*

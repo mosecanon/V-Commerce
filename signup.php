@@ -782,7 +782,11 @@ try {
                         </div>
                         <div class="form-group">
                             <label>Industry <span class="required">*</span></label>
-                            <?php $currInd = $resumedTenant['industry'] ?? ''; ?>
+                            <?php
+                            $currInd = $resumedTenant['industry'] ?? '';
+                            $presetIndustries = ['professional_services', 'trading_distribution', 'manufacturing', 'wholesale_retail', 'hospitality', 'healthcare', 'education', 'logistics', 'construction', 'technology', 'nonprofit'];
+                            $isCustomIndustry = ($currInd !== '' && $currInd !== 'other' && !in_array($currInd, $presetIndustries, true));
+                            ?>
                             <select id="industry" required>
                                 <option value="">Select industry</option>
                                 <option value="professional_services" <?= $currInd === 'professional_services' ? 'selected' : '' ?>>Professional Services</option>
@@ -796,8 +800,13 @@ try {
                                 <option value="construction" <?= $currInd === 'construction' ? 'selected' : '' ?>>Construction & Real Estate</option>
                                 <option value="technology" <?= $currInd === 'technology' ? 'selected' : '' ?>>Technology & Digital Services</option>
                                 <option value="nonprofit" <?= $currInd === 'nonprofit' ? 'selected' : '' ?>>Non-Profit / Organization</option>
-                                <option value="other" <?= $currInd === 'other' ? 'selected' : '' ?>>Other</option>
+                                <option value="other" <?= ($currInd === 'other' || $isCustomIndustry) ? 'selected' : '' ?>>Other</option>
                             </select>
+                        </div>
+                        <div class="form-group full-width" id="industryOtherWrap" style="display:<?= ($currInd === 'other' || $isCustomIndustry) ? 'block' : 'none' ?>">
+                            <label>Tell us what your business does <span class="required">*</span></label>
+                            <input type="text" id="industry_other" maxlength="255" placeholder="e.g. Agro-processing — milling &amp; packaging maize flour for wholesale distribution" value="<?= $isCustomIndustry ? htmlspecialchars($currInd) : '' ?>">
+                            <small style="color:#64748b">Your business will be saved under this category.</small>
                         </div>
 
                         <div class="form-group">
@@ -1063,6 +1072,5 @@ try {
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <!-- Custom Registration JS -->
     <script src="js/registration.js"></script>
-    <?php include_once __DIR__ . '/inc/brand-footer.php'; ?>
 </body>
 </html>

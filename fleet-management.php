@@ -50,6 +50,35 @@ $vCountStmt = $pdo->prepare("
 $vCountStmt->execute([$tenant_id]);
 $vMetrics = $vCountStmt->fetch(PDO::FETCH_ASSOC);
 
+// Vehicle categories: presets + any custom categories already used by this
+// tenant's fleet (so a category typed via "Others" once appears in the
+// dropdown from then on). "Others" itself is always offered last.
+$presetVehicleCategories = [
+    'van'         => 'Cargo Van',
+    'motorbike'   => 'Motorbike (Express Courier)',
+    'pickup'      => 'Pickup Truck',
+    'truck_small' => 'Light Truck (3-5 Tons)',
+    'truck_heavy' => 'Heavy Line-Haul Truck (10+ Tons)',
+    'trailer'     => 'Semi-Trailer / Container',
+];
+$vehicleCategories = $presetVehicleCategories;
+try {
+    $catStmt = $pdo->prepare("SELECT DISTINCT vehicle_type FROM logistics_vehicles WHERE tenant_id = ? AND vehicle_type IS NOT NULL AND vehicle_type <> ''");
+    $catStmt->execute([$tenant_id]);
+    $customCategories = [];
+    foreach ($catStmt->fetchAll(PDO::FETCH_COLUMN) as $usedType) {
+        $usedType = trim((string)$usedType);
+        if ($usedType === '' || strtolower($usedType) === 'other' || isset($vehicleCategories[$usedType])) {
+            continue;
+        }
+        $customCategories[$usedType] = ucwords(str_replace('_', ' ', $usedType));
+    }
+    ksort($customCategories);
+    $vehicleCategories += $customCategories;
+} catch (Exception $e) {
+    // Fall back to presets only if the distinct query is unavailable.
+}
+
 function getVehicleIcon($type) {
     switch ($type) {
         case 'motorbike': return 'ti-motorbike';
@@ -150,12 +179,9 @@ function getVehicleIcon($type) {
                     <div class="col-md-4 col-12">
                         <select name="type" class="form-select form-select-sm">
                             <option value="">-- All Vehicle Types --</option>
-                            <option value="motorbike" <?= $typeFilter === 'motorbike' ? 'selected' : '' ?>>Motorbike (Express Courier)</option>
-                            <option value="van" <?= $typeFilter === 'van' ? 'selected' : '' ?>>Cargo Van</option>
-                            <option value="pickup" <?= $typeFilter === 'pickup' ? 'selected' : '' ?>>Pickup Truck</option>
-                            <option value="truck_small" <?= $typeFilter === 'truck_small' ? 'selected' : '' ?>>Light Truck (3-5 Tons)</option>
-                            <option value="truck_heavy" <?= $typeFilter === 'truck_heavy' ? 'selected' : '' ?>>Heavy Truck (10+ Tons)</option>
-                            <option value="trailer" <?= $typeFilter === 'trailer' ? 'selected' : '' ?>>Semi-Trailer / Container</option>
+                            <?php foreach ($vehicleCategories as $catValue => $catLabel): ?>
+                            <option value="<?= htmlspecialchars($catValue) ?>" <?= $typeFilter === $catValue ? 'selected' : '' ?>><?= htmlspecialchars($catLabel) ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="col-md-4 col-12">
@@ -277,13 +303,15 @@ function getVehicleIcon($type) {
                         <div class="col-6">
                             <label class="form-label fw-semibold font-13">Vehicle Category *</label>
                             <select class="form-select" id="veh_type" name="vehicle_type" required>
-                                <option value="van">Cargo Van</option>
-                                <option value="motorbike">Courier Motorbike</option>
-                                <option value="pickup">Pickup Truck</option>
-                                <option value="truck_small">Light Truck (3-5 Tons)</option>
-                                <option value="truck_heavy">Heavy Line-Haul Truck (10+ Tons)</option>
-                                <option value="trailer">Semi-Trailer / Container</option>
+                                <?php foreach ($vehicleCategories as $catValue => $catLabel): ?>
+                                <option value="<?= htmlspecialchars($catValue) ?>"><?= htmlspecialchars($catLabel) ?></option>
+                                <?php endforeach; ?>
+                                <option value="other">Others</option>
                             </select>
+                            <div id="vehTypeCustomWrap" class="mt-2" style="display:none;">
+                                <input type="text" class="form-control form-control-sm" id="veh_type_custom" name="vehicle_type_custom" placeholder="Type the vehicle category, e.g. Reefer Van" maxlength="50" autocomplete="off">
+                                <small class="text-muted font-11">Your new category will be saved and added to this list for next time.</small>
+                            </div>
                         </div>
                     </div>
                     <div class="mb-3">
@@ -342,7 +370,18 @@ function getVehicleIcon($type) {
     </div>
 </div>
 
+<?php include_once("inc/footer.php"); ?>
 <script>
+function toggleVehicleCustomCategory() {
+    if ($('#veh_type').val() === 'other') {
+        $('#vehTypeCustomWrap').show();
+        $('#veh_type_custom').focus();
+    } else {
+        $('#vehTypeCustomWrap').hide();
+        $('#veh_type_custom').val('');
+    }
+}
+
 function openVehicleModal() {
     $('#veh_id').val('0');
     $('#veh_plate').val('');
@@ -351,6 +390,12 @@ function openVehicleModal() {
     $('#veh_vol').val('10.0');
     $('#veh_status').val('available');
     $('#veh_notes').val('');
+    $('#veh_type').val('van');
+    $('#veh_type_custom').val('');
+    $('#vehTypeCustomWrap').hide();
+    $('#veh_branch').val('');
+    $('#veh_ins').val('');
+    $('#veh_odo').val('0');
     $('#vehModalTitle').html('<i class="ti ti-truck text-primary me-2"></i>Register Carrier Vehicle');
     $('#modalVehicle').modal('show');
 }
@@ -358,7 +403,22 @@ function openVehicleModal() {
 function editVehicle(v) {
     $('#veh_id').val(v.id);
     $('#veh_plate').val(v.plate_number);
-    $('#veh_type').val(v.vehicle_type);
+
+    // Vehicle category: select the stored value, adding it as an option first
+    // if it is a custom category that is not in the list yet.
+    var typeVal = String(v.vehicle_type || 'van');
+    var $typeSel = $('#veh_type');
+    var found = false;
+    $typeSel.find('option').each(function() { if ($(this).val() === typeVal) { found = true; } });
+    if (!found && typeVal !== 'other') {
+        var label = typeVal.replace(/_/g, ' ').replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+        $typeSel.find('option[value="other"]').before($('<option>', { value: typeVal, text: label }));
+    }
+    $typeSel.val(typeVal);
+    $('#veh_type_custom').val(typeVal === 'other' ? '' : typeVal);
+    toggleVehicleCustomCategory();
+    if (typeVal !== 'other') { $('#veh_type_custom').val(''); }
+
     $('#veh_make').val(v.make_model);
     $('#veh_payload').val(v.max_payload_kg);
     $('#veh_vol').val(v.cargo_volume_m3);
@@ -372,8 +432,23 @@ function editVehicle(v) {
 }
 
 $(document).ready(function() {
+    // --- Vehicle Category: "Others" reveals the custom category input ---
+    $('#veh_type').on('change', toggleVehicleCustomCategory);
+
+    // --- Vehicle Form Submit ---
     $('#vehicleForm').on('submit', function(e) {
         e.preventDefault();
+
+        if ($('#veh_type').val() === 'other' && !$.trim($('#veh_type_custom').val())) {
+            if (window.AppAlert) {
+                AppAlert.warning('Please type the vehicle category, or choose one from the list.', 'Vehicle Category Required');
+            } else if (window.__vcNativeAlert) {
+                window.__vcNativeAlert('Please type the vehicle category, or choose one from the list.');
+            }
+            $('#veh_type_custom').focus();
+            return;
+        }
+
         var btn = $('#btnSaveVehicle');
         btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Saving...');
 
@@ -382,25 +457,27 @@ $(document).ready(function() {
             btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i>Save Vehicle');
             if (res.success) {
                 $('#modalVehicle').modal('hide');
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'success', title: 'Success', text: res.message, timer: 1500, showConfirmButton: false });
+                if (window.AppAlert) {
+                    AppAlert.success(res.message).then(function() { location.reload(); });
                 } else {
-                    alert(res.message);
+                    if (window.__vcNativeAlert) { window.__vcNativeAlert(res.message); }
+                    location.reload();
                 }
-                setTimeout(function() { location.reload(); }, 500);
             } else {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'error', title: 'Error', text: res.message });
-                } else {
-                    alert(res.message);
+                if (window.AppAlert) {
+                    AppAlert.error(res.message || 'Could not save this vehicle.');
+                } else if (window.__vcNativeAlert) {
+                    window.__vcNativeAlert(res.message || 'Could not save this vehicle.');
                 }
             }
         }, 'json').fail(function() {
             btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i>Save Vehicle');
-            alert('Network connection error.');
+            if (window.AppAlert) {
+                AppAlert.error('Could not reach the logistics server. Please try again.', 'Network Error');
+            } else if (window.__vcNativeAlert) {
+                window.__vcNativeAlert('Network connection error.');
+            }
         });
     });
 });
 </script>
-
-<?php include_once("inc/footer.php"); ?>

@@ -1,9 +1,10 @@
 // Convert Quotation to Invoice function
 function convertToInvoice(quotationId) {
     // Show confirmation dialog using custom modal or browser confirm
-    if (confirm('Convert this quotation to invoice? This will create a new invoice and mark the quotation as accepted.')) {
+    window.AppConfirm('Convert this quotation to invoice? This will create a new invoice and mark the quotation as accepted.').then(function (ok) { if (ok) {
         processQuotationConversion(quotationId);
     }
+    });
 }
 
 // Process the conversion
@@ -28,11 +29,12 @@ function processQuotationConversion(quotationId) {
             
             // Optional: Ask if user wants to view the invoice
             setTimeout(() => {
-                if (confirm(`Invoice ${data.invoice_number} created. View it now?`)) {
+                window.AppConfirm(`Invoice ${data.invoice_number} created. View it now?`).then(function (ok) { if (ok) {
                     window.location.href = `invoice.php?view=${data.invoice_id}`;
                 } else {
                     location.reload(); // Refresh to show updated status
                 }
+                });
             }, 1500);
         } else {
             showToast(data.message || 'Conversion failed', 'error');
@@ -156,11 +158,12 @@ function processConversionWithOptions(quotationId, options) {
             showToast(`Invoice ${data.invoice_number} created successfully!`, 'success');
             
             setTimeout(() => {
-                if (confirm(`Invoice ${data.invoice_number} created. View it now?`)) {
+                window.AppConfirm(`Invoice ${data.invoice_number} created. View it now?`).then(function (ok) { if (ok) {
                     window.location.href = `invoices.php?view=${data.invoice_id}`;
                 } else {
                     location.reload();
                 }
+                });
             }, 1500);
         } else {
             showToast(data.message || 'Conversion failed', 'error');
@@ -189,9 +192,10 @@ function convertToInvoiceEnhanced(quotationId) {
                 message += `Items: ${quotation.items_count || 0}\n\n`;
                 message += `This will create a new invoice and mark the quotation as accepted.`;
                 
-                if (confirm(message)) {
+                window.AppConfirm(message).then(function (ok) { if (ok) {
                     processQuotationConversion(quotationId);
                 }
+                });
             } else {
                 showToast('Could not load quotation details', 'error');
             }
@@ -208,7 +212,7 @@ function batchConvertToInvoice(quotationIds) {
         return;
     }
     
-    if (confirm(`Convert ${quotationIds.length} selected quotation(s) to invoices?`)) {
+    window.AppConfirm(`Convert ${quotationIds.length} selected quotation(s) to invoices?`).then(function (ok) { if (ok) {
         showToast(`Processing ${quotationIds.length} quotations...`, 'info');
         
         let successCount = 0;
@@ -254,6 +258,7 @@ function batchConvertToInvoice(quotationIds) {
             });
         });
     }
+    });
 }
 
 // Helper function to get default due date (30 days from now)

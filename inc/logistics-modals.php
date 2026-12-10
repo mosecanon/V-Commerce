@@ -191,7 +191,64 @@ if (typeof LogisticsNotify === 'undefined') {
     };
 }
 
-$(document).ready(function() {
+// Shared trip-status action used by the dashboard and trips pages.
+// Defined here (once) so pages never re-declare it — a stray copy outside
+// a script tag is what previously printed raw JS at the bottom of the
+// dashboard. Uses the modern AppAlert confirmation dialog.
+function updateTripStatus(tripId, status) {
+    var label = String(status || '').toUpperCase().replace(/_/g, ' ');
+    var message = 'Are you sure you want to change the status of this trip to: ' + label + '?';
+
+    function proceed() {
+        $.post('ajax/logistics_handler.php', {
+            action: 'update_trip_status',
+            trip_id: tripId,
+            status: status
+        }, function(res) {
+            if (res.success) {
+                if (window.AppAlert) {
+                    AppAlert.success(res.message, 'Trip Updated').then(function() { location.reload(); });
+                } else {
+                    LogisticsNotify.success(res.message);
+                    setTimeout(function() { location.reload(); }, 600);
+                }
+            } else {
+                if (window.AppAlert) {
+                    AppAlert.error(res.message || 'Could not update the trip status.');
+                } else {
+                    LogisticsNotify.error(res.message);
+                }
+            }
+        }, 'json').fail(function() {
+            if (window.AppAlert) {
+                AppAlert.error('Could not reach the logistics server. Please try again.', 'Network Error');
+            } else {
+                LogisticsNotify.error('Network connection error.');
+            }
+        });
+    }
+
+    if (window.AppAlert) {
+        AppAlert.confirm({
+            icon: 'question',
+            title: 'Change Trip Status?',
+            text: message,
+            confirmText: 'Yes, Continue',
+            cancelText: 'Cancel'
+        }).then(function(result) { if (result.isConfirmed) { proceed(); } });
+    } else if (window.AppConfirm) {
+        window.AppConfirm({ title: 'Change Trip Status?', text: message, confirmText: 'Yes, Continue', cancelText: 'Cancel' }).then(function (ok) { if (ok) proceed(); });
+    }
+}
+
+// NOTE: this file is included before the page footer on some pages, i.e.
+// before jQuery exists. Registering with $(document).ready here would throw at parse
+// time and silently lose every handler below. DOMContentLoaded fires after
+// the footer scripts have run, so jQuery is guaranteed to be available.
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof jQuery === 'undefined') return;
+    var $ = jQuery;
+
     // Rapid Barcode Scanner
     $('#barcodeScanForm').off('submit').on('submit', function(e) {
         e.preventDefault();

@@ -213,17 +213,10 @@ include_once 'inc/navigation.php';
 </style>
 
 <script>
-let saveToastTimer = null;
+// Modern notifications: delegate to the central system (assets/js/modern-alerts.js)
 function showToast(message) {
-    const toast = document.getElementById('saveToast');
-    const toastMsg = document.getElementById('saveToastMsg');
-    if (!toast || !toastMsg) return;
-    toastMsg.textContent = message;
-    toast.style.display = 'block';
-    clearTimeout(saveToastTimer);
-    saveToastTimer = setTimeout(() => {
-        toast.style.display = 'none';
-    }, 1800);
+    if (window.__vcShowToast) return window.__vcShowToast(message, 'success', '', 1800);
+    if (window.console) console.log(message);
 }
 
 function updateActiveCount() {

@@ -1,39 +1,10 @@
 // Global variables
 let itemIndex = 0;
 
-// Toast notification function
+// Modern notifications: delegate to the central system (assets/js/modern-alerts.js)
 function showToast(message, type = 'info') {
-    // You can implement this based on your preferred toast library
-    // For Bootstrap 5 toast:
-    let toastHtml = `
-        <div class="toast align-items-center text-white bg-${type} border-0 position-fixed top-0 end-0 m-3" role="alert" aria-live="assertive" aria-atomic="true" style="z-index: 9999;">
-            <div class="d-flex">
-                <div class="toast-body">
-                    ${message}
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-            </div>
-        </div>
-    `;
-    
-    // Remove any existing toasts
-    $('.toast').remove();
-    
-    // Add new toast to body
-    $('body').append(toastHtml);
-    
-    // Initialize and show toast
-    let toastElement = $('.toast');
-    let toast = new bootstrap.Toast(toastElement, {
-        autohide: true,
-        delay: 3000
-    });
-    toast.show();
-    
-    // Remove toast after it's hidden
-    toastElement.on('hidden.bs.toast', function() {
-        $(this).remove();
-    });
+    if (window.__vcShowToast) return window.__vcShowToast(message, type);
+    if (window.console) console.log(message);
 }
 
 // Edit Quotation function

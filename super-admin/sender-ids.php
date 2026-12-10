@@ -45,7 +45,7 @@ $pricing = getSMSPricing();
             <p class="text-muted small mb-0">Review alphanumeric Sender ID applications, inspect official business certificates, and notify telecom networks.</p>
         </div>
         <div class="d-flex gap-2">
-            <a href="sms-management.php" class="btn btn-outline-primary btn-sm rounded-pill">
+            <a href="<?= saUrl('sms-management') ?>" class="btn btn-outline-primary btn-sm rounded-pill">
                 <i class="ti ti-coins me-1"></i> Edit Dynamic SMS Tariffs
             </a>
         </div>
@@ -55,16 +55,16 @@ $pricing = getSMSPricing();
     <div class="sa-card p-3 mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div class="btn-group" role="group">
-                <a href="sender-ids.php" class="btn btn-sm <?= ($statusFilter === 'all') ? 'btn-primary' : 'btn-outline-secondary' ?>">
+                <a href="<?= saUrl('sender-ids') ?>" class="btn btn-sm <?= ($statusFilter === 'all') ? 'btn-primary' : 'btn-outline-secondary' ?>">
                     All Requests <span class="badge bg-light text-dark ms-1"><?= $countAll ?></span>
                 </a>
-                <a href="sender-ids.php?status=pending" class="btn btn-sm <?= ($statusFilter === 'pending') ? 'btn-warning' : 'btn-outline-secondary' ?>">
+                <a href="<?= saUrl('sender-ids') ?>?status=pending" class="btn btn-sm <?= ($statusFilter === 'pending') ? 'btn-warning' : 'btn-outline-secondary' ?>">
                     Pending Review <span class="badge bg-light text-dark ms-1"><?= $countPending ?></span>
                 </a>
-                <a href="sender-ids.php?status=approved" class="btn btn-sm <?= ($statusFilter === 'approved') ? 'btn-success' : 'btn-outline-secondary' ?>">
+                <a href="<?= saUrl('sender-ids') ?>?status=approved" class="btn btn-sm <?= ($statusFilter === 'approved') ? 'btn-success' : 'btn-outline-secondary' ?>">
                     Approved <span class="badge bg-light text-dark ms-1"><?= $countApproved ?></span>
                 </a>
-                <a href="sender-ids.php?status=rejected" class="btn btn-sm <?= ($statusFilter === 'rejected') ? 'btn-danger' : 'btn-outline-secondary' ?>">
+                <a href="<?= saUrl('sender-ids') ?>?status=rejected" class="btn btn-sm <?= ($statusFilter === 'rejected') ? 'btn-danger' : 'btn-outline-secondary' ?>">
                     Rejected <span class="badge bg-light text-dark ms-1"><?= $countRejected ?></span>
                 </a>
             </div>

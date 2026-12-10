@@ -2080,6 +2080,8 @@ if (isset($_GET['view']) && is_numeric($_GET['view'])) {
             }
         }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+    <script src="../assets/js/modern-alerts.js?v=20261209"></script>
 </head>
 <body>
 
@@ -2942,6 +2944,12 @@ window.quotationCompleted = false;
 
 // ─── TOAST FUNCTIONS ───
 function showToast(message, type = 'success', title = '', duration = 4000) {
+    // Central modern system (assets/js/modern-alerts.js): keep generator feedback
+    // non-blocking (auto-save etc.) as a small modern toast; falls back to the
+    // local toast UI below if the central system did not load.
+    if (window.__vcShowToast) {
+        return window.__vcShowToast(message, type, title, Math.min(duration || 2500, 2500));
+    }
     let container = document.querySelector('.toast-container');
     if (!container) {
         container = document.createElement('div');
@@ -3387,11 +3395,16 @@ function displaySavedLogo(base64Data) {
 }
 
 function clearDraft() {
-    if (confirm('Are you sure you want to clear the saved draft?')) {
+    const doClear = () => {
         localStorage.removeItem('quotationDraft');
         localStorage.removeItem('quotationDraftTime');
         toastSuccess('Draft cleared!', 'Draft Cleared ✓');
         resetForm();
+    };
+    if (window.AppConfirm) {
+        window.AppConfirm('Are you sure you want to clear the saved draft?').then(function (ok) { if (ok) doClear(); });
+    } else if (window.__vcNativeConfirm && window.__vcNativeConfirm('Are you sure you want to clear the saved draft?')) {
+        doClear();
     }
 }
 
@@ -3406,7 +3419,7 @@ function checkForDraft() {
 }
 
 function resetForm() {
-    if (confirm('Are you sure you want to reset the form? All data will be cleared.')) {
+    const doReset = () => {
         localStorage.removeItem('quotationDraft');
         localStorage.removeItem('quotationDraftTime');
         document.getElementById('quotationForm').reset();
@@ -3433,6 +3446,11 @@ function resetForm() {
         calculateTotals();
         document.getElementById('alertContainer').style.display = 'none';
         toastSuccess('Form reset and draft cleared!', 'Reset Complete');
+    };
+    if (window.AppConfirm) {
+        window.AppConfirm('Are you sure you want to reset the form? All data will be cleared.').then(function (ok) { if (ok) doReset(); });
+    } else if (window.__vcNativeConfirm && window.__vcNativeConfirm('Are you sure you want to reset the form? All data will be cleared.')) {
+        doReset();
     }
 }
 

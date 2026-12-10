@@ -98,6 +98,78 @@ if ($pdo === null) {
     exit;
 }
 
+/* ------------------------------------------------------------------ */
+/* Tenant suspension guard                                              */
+/* When a Super Admin suspends a business (tenants.status='suspended') */
+/* every already-logged-in user of that tenant is kicked out on their  */
+/* next request, until the suspension is lifted. Super Admins are      */
+/* exempt. Web pages redirect to login (?suspended=1); APIs/AJAX get  */
+/* a 401 JSON error. Fails open on any guard error (never lock out     */
+/* everyone because of a guard bug).                                   */
+/* ------------------------------------------------------------------ */
+try {
+    $guardUid    = (int)($_SESSION['uid'] ?? $_SESSION['user_id'] ?? 0);
+    $guardTenant = (int)($_SESSION['tenant_id'] ?? 0);
+    $guardScript = basename((string)($_SERVER['PHP_SELF'] ?? $_SERVER['SCRIPT_FILENAME'] ?? ''));
+    $guardExempt = ['login.php', 'signin.php', 'logout.php', 'verify.php', 'verify-otp.php', 'forgot-password.php', 'signup.php', 'google-auth.php', 'track-shipment.php', 'mpesa-callback.php', 'daraja-callback.php'];
+    $guardUri = str_replace('\\', '/', (string)($_SERVER['REQUEST_URI'] ?? ''));
+    $guardIsGhost = !empty($_SESSION['orig_superadmin_uid']);
+    $guardIsPlatformPath = (bool)preg_match('#/(?:super-admin|api/super-admin)(?:/|$|\?)#', $guardUri);
+    $guardIsSuper = ($guardUid === -1)
+        || $guardIsGhost
+        || (function_exists('isSuperAdmin') && isSuperAdmin());
+    // Tenant pages: even a platform-capable user is logged out of the
+    // suspended tenant. Exceptions are only intentional Ghost Mode
+    // troubleshooting and the Super Admin panel/API (used to lift it).
+    $guardSuperExempt = $guardIsGhost || ($guardIsPlatformPath && $guardIsSuper);
+
+    if (php_sapi_name() !== 'cli' && $guardUid > 0 && $guardTenant > 0 && !$guardSuperExempt && !in_array($guardScript, $guardExempt, true)) {
+        $gStmt = $pdo->prepare("SELECT status, name FROM tenants WHERE id = ? LIMIT 1");
+        $gStmt->execute([$guardTenant]);
+        $gRow = $gStmt->fetch(PDO::FETCH_ASSOC);
+        if ($gRow && ($gRow['status'] ?? '') === 'suspended') {
+            $bizName = (string)($gRow['name'] ?? 'This business');
+            if ($guardIsSuper) {
+                // End only the tenant context for a platform-capable user,
+                // preserving their Super Admin identity so they can still
+                // reach the panel and lift the suspension.
+                $keepKeys = ['uid', 'user_id', 'user_email', 'email', 'user_name', 'name', 'role', 'is_super_admin'];
+                $kept = [];
+                foreach ($keepKeys as $k) {
+                    if (array_key_exists($k, $_SESSION)) $kept[$k] = $_SESSION[$k];
+                }
+                $_SESSION = $kept;
+                $_SESSION['tenant_id'] = 0;
+                $_SESSION['is_super_admin'] = true;
+                $_SESSION['logged_in'] = false;
+                $_SESSION['platform_suspended_tenant_id'] = $guardTenant;
+            } else {
+                $_SESSION = [];
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_destroy();
+                }
+            }
+            $guardIsApi = strpos($guardUri, '/api/') !== false
+                || strpos($guardUri, '/ajax/') !== false
+                || strpos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false
+                || !empty($_SERVER['HTTP_X_REQUESTED_WITH']);
+            if (!headers_sent()) {
+                if ($guardIsApi) {
+                    http_response_code(401);
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode(['success' => false, 'status' => 'error', 'error_code' => 'account_suspended', 'message' => "This business account ({$bizName}) has been suspended by V-Commerce administration. All users have been logged out until the suspension is lifted. Please contact support@veenafrica.com for assistance."]);
+                } else {
+                    $loginUrl = function_exists('url') ? url('login') : 'login';
+                    header('Location: ' . $loginUrl . '?suspended=1', true, 302);
+                }
+            }
+            exit;
+        }
+    }
+} catch (Throwable $e) {
+    // Fail open: suspension enforcement must never break the whole app.
+}
+
 /**
  * Get global PDO connection
  * @return PDO

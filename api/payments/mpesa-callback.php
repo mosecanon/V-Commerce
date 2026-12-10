@@ -1,51 +1,56 @@
 <?php
-require_once '../../inc/dbconn.php';
+/**
+ * M-Pesa webhook endpoint (STK Push callbacks + C2B PayBill/Till payments).
+ *
+ * URL registered with Safaricom per tenant:
+ *   https://your-domain/api/payments/mpesa-callback.php?t=<tenant callback token>
+ * The ?t= token (sha-256 hashed at rest) identifies and authenticates the
+ * tenant; without it the tenant is resolved by shortcode / checkout id.
+ * Every callback is recorded in mpesa_transactions (unique receipt = dedupe)
+ * and auto-matched to a payment intent, POS order, or CRM invoice where possible.
+ */
+require_once __DIR__ . '/../../inc/dbconn.php';
+require_once __DIR__ . '/../../inc/MpesaVault.php';
 
-// Set headers
 header('Content-Type: application/json');
-$userId   = (int)($_SESSION['uid'] ?? $_SESSION['user_id'] ?? 0);
-// Get raw POST data
+
+// Real payload from Safaricom (never override this with sample data).
 $rawData = file_get_contents('php://input');
-$rawData = '
-{
-            "Body": {
-                "stkCallback": {
-                    "MerchantRequestID": "d95d-49a2-9d76-ea0acf7ebd6b5343054",
-                    "CheckoutRequestID": "ws_CO_07012026011428664741575274",
-                    "ResultCode": 0,
-                    "ResultDesc": "The service request is processed successfully.",
-                    "CallbackMetadata": {
-                        "Item": [
-                            {
-                                "Name": "Amount",
-                                "Value": 1
-                            },
-                            {
-                                "Name": "MpesaReceiptNumber",
-                                "Value": "UA7PV2X7KP"
-                            },
-                            {
-                                "Name": "TransactionDate",
-                                "Value": 20260107005559
-                            },
-                            {
-                                "Name": "PhoneNumber",
-                                "Value": 254741575274
-                            }
-                        ]
-                    }
-                }
-            }
-        }
-';
-
 $callback = json_decode($rawData, true);
+if (!is_array($callback)) $callback = [];
 
-file_put_contents(
-   'mpesa_callback.log',
-    date('Y-m-d H:i:s') . " " . $rawData . PHP_EOL,
-    FILE_APPEND
-);
+$requestIp = $_SERVER['REMOTE_ADDR'] ?? null;
+
+// Resolve tenant by callback token (?t=...) when present.
+$tenantByToken = null;
+$tokenParam = trim((string)($_GET['t'] ?? ''));
+if ($tokenParam !== '') {
+    try {
+        $tkStmt = $pdo->prepare("SELECT id FROM tenants WHERE mpesa_callback_token_hash = ? LIMIT 1");
+        $tkStmt->execute([MpesaVault::hashCallbackToken($tokenParam)]);
+        $tenantByToken = $tkStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        if (!$tenantByToken) {
+            http_response_code(403);
+            echo json_encode(['ResultCode' => 1, 'ResultDesc' => 'Invalid callback token']);
+            exit;
+        }
+    } catch (Throwable $e) {
+        $tenantByToken = null;
+    }
+}
+
+// Resolve tenant by BusinessShortCode (C2B) as a fallback.
+function resolveTenantByShortcode($pdo, $shortcode) {
+    $shortcode = trim((string)$shortcode);
+    if ($shortcode === '') return null;
+    $stmt = $pdo->prepare("
+        SELECT id FROM tenants
+        WHERE mpesa_shortcode = ? OR mpesa_till_number = ? OR daraja_shortcode = ?
+        ORDER BY mpesa_enabled DESC, id ASC LIMIT 1
+    ");
+    $stmt->execute([$shortcode, $shortcode, $shortcode]);
+    return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+}
 
 // Initialize response
 $response = ['ResultCode' => 0, 'ResultDesc' => 'Success'];
@@ -161,7 +166,16 @@ try {
                     $transactionAmount, json_encode($stkCallback),
                     $checkoutRequestId, $tenantId
                 ]);
-                
+                if ($updateTransaction->rowCount() === 0) {
+                    // No row yet (e.g. STK initiated outside initiate-stk.php): record it now.
+                    $insTx = $pdo->prepare("
+                        INSERT IGNORE INTO mpesa_transactions
+                        (tenant_id, order_no, transaction_type, amount, phone_number, checkout_request_id, merchant_request_id, mpesa_receipt, transaction_date, matched_type, matched_id, source, status, raw_response, created_at)
+                        VALUES (?, ?, 'stk_push', ?, ?, ?, ?, ?, ?, 'payment_intent', ?, 'stk_callback', 'completed', ?, NOW())
+                    ");
+                    $insTx->execute([$tenantId, $orderNo, $transactionAmount, $phoneNumber, $checkoutRequestId, $merchantRequestId ?? '', $mpesaReceipt, $transactionDate ?: null, $paymentIntent['id'] ?? null, json_encode($stkCallback)]);
+                }
+
                 // 2. Update payment_intents table (if not already updated)
                 if ($amountDiff <= 1) {
                     $updateIntent = $pdo->prepare("
@@ -313,25 +327,22 @@ try {
                 
                 $errorMessage = $errorMessages[$resultCode] ?? $resultDesc;
                 
-                // Update mpesa_transactions with detailed error
+                // Update mpesa_transactions with detailed error (store the full payload)
+                $failedPayload = json_encode($stkCallback + ['_error_message' => $errorMessage, '_callback_time' => date('Y-m-d H:i:s')]);
                 $updateTransaction = $pdo->prepare("
-                    UPDATE mpesa_transactions 
-                    SET status = 'failed', 
-                        raw_response = JSON_SET(
-                            COALESCE(raw_response, '{}'), 
-                            '$.error', ?,
-                            '$.result_code', ?,
-                            '$.result_desc', ?,
-                            '$.error_message', ?,
-                            '$.callback_time', NOW()
-                        ),
-                        updated_at = NOW()
+                    UPDATE mpesa_transactions
+                    SET status = 'failed', raw_response = ?, updated_at = NOW()
                     WHERE checkout_request_id = ? AND tenant_id = ?
                 ");
-                $updateTransaction->execute([
-                    $resultDesc, $resultCode, $resultDesc, $errorMessage,
-                    $checkoutRequestId, $tenantId
-                ]);
+                $updateTransaction->execute([$failedPayload, $checkoutRequestId, $tenantId]);
+                if ($updateTransaction->rowCount() === 0) {
+                    $insFail = $pdo->prepare("
+                        INSERT IGNORE INTO mpesa_transactions
+                        (tenant_id, order_no, transaction_type, amount, phone_number, checkout_request_id, merchant_request_id, source, status, raw_response, created_at)
+                        VALUES (?, ?, 'stk_push', ?, ?, ?, ?, 'stk_callback', 'failed', ?, NOW())
+                    ");
+                    $insFail->execute([$tenantId, $orderNo, $amount, '', $checkoutRequestId, $merchantRequestId ?? '', $failedPayload]);
+                }
                 
                 // Update payment_intents
                 $updateIntent = $pdo->prepare("
@@ -383,96 +394,177 @@ try {
             
             if ($existing) {
                 error_log("ℹ️ Transaction already processed with status: " . $existing['status']);
+            } elseif ($tenantByToken) {
+                // Record it anyway so staff can see/match it in M-Pesa Setup.
+                $items = $stkCallback['CallbackMetadata']['Item'] ?? [];
+                $meta = [];
+                foreach ($items as $item) { $meta[$item['Name'] ?? ''] = $item['Value'] ?? null; }
+                $insUnmatched = $pdo->prepare("
+                    INSERT IGNORE INTO mpesa_transactions
+                    (tenant_id, transaction_type, amount, phone_number, checkout_request_id, merchant_request_id, mpesa_receipt, transaction_date, source, status, raw_response, created_at)
+                    VALUES (?, 'stk_push', ?, ?, ?, ?, ?, ?, 'stk_callback', ?, ?, NOW())
+                ");
+                $insUnmatched->execute([
+                    (int)$tenantByToken['id'],
+                    (float)($meta['Amount'] ?? 0),
+                    (string)($meta['PhoneNumber'] ?? ''),
+                    $checkoutRequestId,
+                    $merchantRequestId ?? '',
+                    (string)($meta['MpesaReceiptNumber'] ?? ''),
+                    !empty($meta['TransactionDate']) ? formatMpesaDate((string)$meta['TransactionDate']) : null,
+                    ((string)$resultCode === '0') ? 'completed' : 'failed',
+                    json_encode($stkCallback),
+                ]);
             }
-            
+
             $response['ResultDesc'] = 'No matching transaction found';
         }
     } 
     
-    // Handle C2B validation/confirmation (for backward compatibility)
-    elseif (isset($callback['TransactionType'])) {
-        // This is a C2B (Customer to Business) callback
-        // Handle paybill/till payments directly to merchant
-        
-        $transactionType = $callback['TransactionType'] ?? '';
-        $transID = $callback['TransID'] ?? '';
-        $transAmount = $callback['TransAmount'] ?? 0;
-        $billRefNumber = $callback['BillRefNumber'] ?? '';
-        $msisdn = $callback['MSISDN'] ?? '';
-        $resultCode = $callback['ResultCode'] ?? 0;
-        
-        // For C2B validation (when customer initiates payment)
-        if ($transactionType === 'Pay Bill' || $transactionType === 'Buy Goods and Services') {
-            
-            if ($resultCode === 0) {
-                // C2B Confirmation - Payment successful
-                if (!empty($billRefNumber)) {
-                    // Try to match with an order
-                    $stmt = $pdo->prepare("
-                        SELECT id, tenant_id, total 
-                        FROM orders 
-                        WHERE order_no = ? AND status = 'pending'
-                        LIMIT 1
-                    ");
-                    $stmt->execute([$billRefNumber]);
-                    $order = $stmt->fetch(PDO::FETCH_ASSOC);
-                    
-                    if ($order) {
-                        $pdo->beginTransaction();
-                        
-                        // Record C2B transaction
-                        $insertC2B = $pdo->prepare("
-                            INSERT INTO mpesa_transactions 
-                            (tenant_id, order_no, transaction_type, amount, mpesa_receipt, 
-                             phone_number, transaction_date, status, raw_response, created_at)
-                            VALUES (?, ?, 'c2b', ?, ?, ?, NOW(), 'completed', ?, NOW())
-                        ");
-                        $insertC2B->execute([
-                            $order['tenant_id'], $billRefNumber, $transAmount, $transID,
-                            $msisdn, json_encode($callback)
-                        ]);
-                        
-                        // Record payment
-                        $insertPayment = $pdo->prepare("
-                            INSERT INTO payments 
-                            (tenant_id, order_no, amount, method, reference, 
-                             transaction_id, payment_status, created_at)
-                            VALUES (?, ?, ?, 'mpesa', ?, ?, 'success', NOW())
-                        ");
-                        $insertPayment->execute([
-                            $order['tenant_id'], $billRefNumber, $transAmount,
-                            $transID, $transID
-                        ]);
-                        
-                        // Update order
-                        $updateOrder = $pdo->prepare("
-                            UPDATE orders 
-                            SET status = 'completed', paid_at = NOW() 
-                            WHERE id = ?
-                        ");
-                        $updateOrder->execute([$order['id']]);
-                        
-                        $pdo->commit();
-                        
-                        error_log("✅ C2B payment processed: Order {$billRefNumber}, Receipt {$transID}");
-                    }
-                }
+    // C2B (PayBill / Till) validation + confirmation callbacks.
+    // Safaricom may call us twice for one payment (validation, then
+    // confirmation): first sighting is recorded as 'pending', the second
+    // sighting (or a confirmation carrying OrgAccountBalance) applies the
+    // payment. Receipt numbers are unique, so retries are idempotent.
+    elseif (isset($callback['TransactionType']) || isset($callback['TransID'])) {
+        $transID       = trim((string)($callback['TransID'] ?? ''));
+        $transAmount   = (float)($callback['TransAmount'] ?? 0);
+        $billRefNumber = trim((string)($callback['BillRefNumber'] ?? ''));
+        $businessCode  = trim((string)($callback['BusinessShortCode'] ?? ''));
+        $msisdn        = trim((string)($callback['MSISDN'] ?? ''));
+        $transTime     = !empty($callback['TransTime']) ? formatMpesaDate((string)$callback['TransTime']) : date('Y-m-d H:i:s');
+        $isConfirmation = isset($callback['OrgAccountBalance']) && $callback['OrgAccountBalance'] !== '';
+
+        $tenantRow = $tenantByToken ?: resolveTenantByShortcode($pdo, $businessCode);
+        $response['ResultDesc'] = 'Accepted';
+
+        if (!$tenantRow) {
+            error_log("C2B callback with unknown shortcode {$businessCode} (TransID {$transID})");
+        } elseif ($transID === '') {
+            // Validation ping without a transaction id: accept and move on.
+            $response['ResultDesc'] = 'Accepted';
+        } else {
+            $tenantId = (int)$tenantRow['id'];
+
+            $seenStmt = $pdo->prepare("SELECT id, status FROM mpesa_transactions WHERE mpesa_receipt = ? LIMIT 1");
+            $seenStmt->execute([$transID]);
+            $seen = $seenStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($seen && $seen['status'] === 'completed') {
+                // Duplicate confirmation — already applied.
+                $response['ResultDesc'] = 'Accepted';
+            } elseif (!$seen && !$isConfirmation) {
+                // First sighting = validation stage. Record as pending; the
+                // confirmation call (or manual verification) completes it.
+                $insPending = $pdo->prepare("
+                    INSERT IGNORE INTO mpesa_transactions
+                    (tenant_id, order_no, transaction_type, amount, phone_number, mpesa_receipt, transaction_date, business_shortcode, bill_ref_number, source, status, raw_response, created_at)
+                    VALUES (?, ?, 'callback', ?, ?, ?, ?, ?, ?, 'c2b_callback', 'pending', ?, NOW())
+                ");
+                $insPending->execute([$tenantId, $billRefNumber, $transAmount, $msisdn, $transID, $transTime, $businessCode, $billRefNumber, json_encode($callback)]);
+                error_log("C2B validation recorded pending: Tenant {$tenantId}, Ref {$billRefNumber}, Receipt {$transID}");
             } else {
-                // C2B payment failed
-                error_log("❌ C2B payment failed: TransactionID {$transID}, ResultCode {$resultCode}");
+                // Confirmation: apply the payment exactly once.
+                $pdo->beginTransaction();
+                try {
+                    $matchedType = null;
+                    $matchedId = null;
+                    $appliedStatus = 'unverified';
+
+                    // 1) CRM invoice matching (BillRefNumber = invoice number)
+                    $invStmt = $pdo->prepare("SELECT * FROM invoices WHERE tenant_id = ? AND invoice_number = ? AND is_deleted = 0 LIMIT 1 FOR UPDATE");
+                    $invStmt->execute([$tenantId, $billRefNumber]);
+                    $inv = $invStmt->fetch(PDO::FETCH_ASSOC);
+
+                    if ($inv) {
+                        $totalAmt  = (float)($inv['total_amount'] ?? 0);
+                        $curPaid   = (float)($inv['amount_paid'] ?: ($inv['paid_amount'] ?? 0));
+                        $curBal    = max(0, $totalAmt - $curPaid);
+                        $payAmount = min($transAmount, $curBal);
+
+                        if ($payAmount > 0) {
+                            $newPaid = $curPaid + $payAmount;
+                            $newBal  = max(0, $totalAmt - $newPaid);
+                            $receiptNo = 'RCP-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
+                            $payUuid = vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex(random_bytes(16)), 4));
+                            $pdo->prepare("
+                                INSERT INTO invoice_payments
+                                (tenant_id, uuid, invoice_id, receipt_no, amount_paid, mode_of_payment, transaction_code, transaction_details, notes, extra_info, created_by, paid_at)
+                                VALUES (?, ?, ?, ?, ?, 'M-Pesa', ?, ?, ?, ?, ?, ?)
+                            ")->execute([
+                                $tenantId, $payUuid, (int)$inv['id'], $receiptNo, $payAmount,
+                                $transID, "Tx Code: {$transID}", 'Auto-verified via M-Pesa C2B webhook',
+                                json_encode(['mode' => 'M-Pesa', 'transaction_code' => $transID, 'source' => 'mpesa_webhook', 'previous_balance' => $curBal, 'new_balance' => $newBal]),
+                                (int)($inv['created_by'] ?? 0) ?: null, $transTime,
+                            ]);
+                            $pdo->prepare("
+                                UPDATE invoices SET status = ?, paid_amount = ?, amount_paid = ?, amount_due = ?,
+                                    remaining_balance = ?, mode_of_payment = 'M-Pesa', transaction_details = ?, updated_at = NOW()
+                                WHERE id = ? AND tenant_id = ?
+                            ")->execute([($newBal <= 0.001 ? 'paid' : 'partial'), $newPaid, $newPaid, $newBal, $newBal, $transID, (int)$inv['id'], $tenantId]);
+
+                            $matchedType = 'invoice';
+                            $matchedId = (int)$inv['id'];
+                            $appliedStatus = 'completed';
+                            error_log("C2B matched invoice {$inv['invoice_number']} (Tenant {$tenantId}, Receipt {$transID}, KES {$payAmount})");
+                        }
+                    }
+
+                    // 2) POS order matching (BillRefNumber = order number)
+                    if ($matchedType === null) {
+                        $ordStmt = $pdo->prepare("SELECT id, total FROM orders WHERE tenant_id = ? AND order_no = ? AND status IN ('pending','processing') LIMIT 1 FOR UPDATE");
+                        $ordStmt->execute([$tenantId, $billRefNumber]);
+                        $order = $ordStmt->fetch(PDO::FETCH_ASSOC);
+                        if ($order) {
+                            $pdo->prepare("
+                                INSERT INTO payments (tenant_id, order_no, amount, method, reference, transaction_id, payment_status, created_at)
+                                VALUES (?, ?, ?, 'mpesa', ?, ?, 'success', NOW())
+                            ")->execute([$tenantId, $billRefNumber, $transAmount, $transID, $transID]);
+                            $paymentId = (int)$pdo->lastInsertId();
+                            $pdo->prepare("UPDATE orders SET status = 'completed', paid_at = NOW(), payment_id = ? WHERE id = ? AND tenant_id = ?")
+                                ->execute([$paymentId, (int)$order['id'], $tenantId]);
+                            $matchedType = 'order';
+                            $matchedId = (int)$order['id'];
+                            $appliedStatus = 'completed';
+                            error_log("C2B matched order {$billRefNumber} (Tenant {$tenantId}, Receipt {$transID})");
+                        }
+                    }
+
+                    // 3) Record / complete the transaction row (unique receipt)
+                    if ($seen) {
+                        $pdo->prepare("
+                            UPDATE mpesa_transactions
+                            SET status = ?, matched_type = ?, matched_id = ?, amount = ?, phone_number = ?,
+                                business_shortcode = ?, bill_ref_number = ?, source = 'c2b_callback', raw_response = ?, updated_at = NOW()
+                            WHERE id = ?
+                        ")->execute([$appliedStatus, $matchedType, $matchedId, $transAmount, $msisdn, $businessCode, $billRefNumber, json_encode($callback), (int)$seen['id']]);
+                    } else {
+                        $pdo->prepare("
+                            INSERT IGNORE INTO mpesa_transactions
+                            (tenant_id, order_no, transaction_type, amount, phone_number, mpesa_receipt, transaction_date, business_shortcode, bill_ref_number, matched_type, matched_id, source, status, raw_response, created_at)
+                            VALUES (?, ?, 'callback', ?, ?, ?, ?, ?, ?, ?, ?, 'c2b_callback', ?, ?, NOW())
+                        ")->execute([$tenantId, $billRefNumber, $transAmount, $msisdn, $transID, $transTime, $businessCode, $billRefNumber, $matchedType, $matchedId, $appliedStatus, json_encode($callback)]);
+                    }
+
+                    $pdo->commit();
+                } catch (Throwable $e) {
+                    if ($pdo->inTransaction()) $pdo->rollBack();
+                    error_log("C2B confirmation failed (Tenant {$tenantId}, Receipt {$transID}): " . $e->getMessage());
+                }
             }
         }
-    } 
+    }
     else {
         // Unknown callback format
         error_log("❓ Unknown callback format received: " . json_encode($callback));
         $response['ResultDesc'] = 'Unknown callback format';
     }
     
-} catch (Exception $e) {
-    // Log error but still return success to Safaricom
-    error_log("🚨 M-Pesa callback error: " . $e->getMessage() . "\n" . $e->getTraceAsString());
-    $response['ResultDesc'] = 'Error processing callback: ' . $e->getMessage();
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) { try { $pdo->rollBack(); } catch (Throwable $ignored) {} }
+    // Log error but still return success to Safaricom (retries are deduped by receipt)
+    error_log("M-Pesa callback error: " . $e->getMessage() . "\n" . $e->getTraceAsString());
+    $response['ResultDesc'] = 'Error processing callback';
 }
 
 // Always return success to Safaricom (this is important!)

@@ -237,31 +237,8 @@ function printReport() {
     printWindow.document.close();
 }
 
-// Utility function for notifications
+// Modern notifications: delegate to the central system (assets/js/modern-alerts.js)
 function showNotification(message, type = 'info') {
-    // You can integrate with your existing notification system
-    const toast = document.createElement('div');
-    toast.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        padding: 12px 20px;
-        border-radius: 8px;
-        color: white;
-        font-weight: 500;
-        z-index: 10000;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        animation: slideIn 0.3s ease;
-    `;
-    
-    const backgroundColor = type === 'success' ? '#27ae60' : 
-                           type === 'error' ? '#e74c3c' : '#3498db';
-    toast.style.background = backgroundColor;
-    
-    toast.textContent = message;
-    document.body.appendChild(toast);
-    
-    setTimeout(() => {
-        toast.remove();
-    }, 3000);
+    if (window.__vcShowToast) return window.__vcShowToast(message, type);
+    if (window.console) console.log(message);
 }

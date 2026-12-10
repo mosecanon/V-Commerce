@@ -98,7 +98,7 @@ class Auth {
             
             if (!$user) {
                 $this->recordLoginAttempt(null, $email, $tenantId, false, 'User not found');
-                return ['success' => false, 'error' => 'Invalid email or password'];
+                return ['success' => false, 'error_code' => 'email_not_found', 'error' => 'No account was found with this email address. Please check the spelling — or create an account if you\'re new here.'];
             }
             
             // Check if user is active
@@ -111,7 +111,7 @@ class Auth {
             if (!password_verify($password, $user['password'])) {
                 $this->recordLoginAttempt($user['id'], $email, $tenantId, false, 'Invalid password');
                 $this->incrementLoginAttempts($user['id']);
-                return ['success' => false, 'error' => 'Invalid email or password'];
+                return ['success' => false, 'error_code' => 'wrong_password', 'error' => 'Incorrect password for this account. Please try again — if you\'ve forgotten it, use Forgot Password.'];
             }
             
             // Check if password needs to be changed

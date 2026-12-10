@@ -662,7 +662,7 @@ class ProductsManager {
         }
 
         if (rowCount > 5000) {
-            const proceed = confirm(
+            const proceed = await window.AppConfirm(
                 `You are about to export ${rowCount.toLocaleString()} products. This may take a while. Continue?`
             );
             if (!proceed) {
@@ -997,18 +997,8 @@ class ProductsManager {
 
     showToast(type, message) {
         if (!message) return;
-        if (typeof toastr !== 'undefined') {
-            const methods = {
-                success: toastr.success,
-                error: toastr.error,
-                warning: toastr.warning,
-                info: toastr.info
-            };
-            const method = methods[type] || toastr.info;
-            method(message);
-        } else {
-            console.log(type + ': ' + message);
-        }
+        if (window.__vcShowToast) return window.__vcShowToast(message, type);
+        if (window.AppAlert && window.AppAlert[type]) return window.AppAlert[type](message);
     }
 }
 

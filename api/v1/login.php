@@ -35,9 +35,13 @@ function log_attempt(PDO $pdo, array $user, string $email, bool $success, ?strin
     ]);
 }
 
-if (!$user || !password_verify($password, (string)$user['password'])) {
-    log_attempt($pdo, $user ?: null, $email, false, 'invalid_credentials');
-    json_err('Invalid email or password.', 401);
+if (!$user) {
+    log_attempt($pdo, null, $email, false, 'email_not_found');
+    json_err('No account was found with this email address. Please check the spelling — or create an account if you\'re new here.', 401);
+}
+if (!password_verify($password, (string)$user['password'])) {
+    log_attempt($pdo, $user, $email, false, 'wrong_password');
+    json_err('Incorrect password for this account. Please try again — if you\'ve forgotten it, use Forgot Password.', 401);
 }
 if ((int)$user['status'] !== 1) {
     log_attempt($pdo, $user, $email, false, 'account_disabled');

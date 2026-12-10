@@ -1,6 +1,18 @@
 $(function(){
     var step = 1;
     var tenantId = $('#tenant_id').val() || '';
+
+    // Industry "Other": reveal the free-text category input
+    function toggleIndustryOther() {
+        if ($('#industry').val() === 'other') {
+            $('#industryOtherWrap').show();
+            $('#industry_other').focus();
+        } else {
+            $('#industryOtherWrap').hide();
+        }
+    }
+    $('#industry').on('change', toggleIndustryOther);
+    toggleIndustryOther();
     
     function showStep(n) {
         // Hide all steps
@@ -76,6 +88,7 @@ $(function(){
             csrf: $('#csrf_token').val(),
             company_name: $('#company_name').val().trim(),
             industry: $('#industry').val(),
+            industry_other: $('#industry_other').val().trim(),
             company_phone: $('#company_phone').val().trim(),
             company_email: $('#company_email').val().trim(),
             company_address: $('#company_address').val().trim(),
@@ -93,6 +106,12 @@ $(function(){
 
         if (!payload.industry) {
             showResult('Please select your business industry.', false);
+            return;
+        }
+
+        if (payload.industry === 'other' && !payload.industry_other) {
+            showResult('Please tell us what your business does, or choose a category from the list above.', false);
+            $('#industry_other').focus();
             return;
         }
 

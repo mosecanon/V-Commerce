@@ -19,36 +19,42 @@ foreach ($requiredExts as $ext) {
     $extResults[$ext] = extension_loaded($ext);
 }
 
-// 2. Database Stats
-$dbSizeResult = $pdo->query("
-    SELECT table_schema AS 'db_name', 
-           ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) AS 'size_mb' 
-    FROM information_schema.tables 
-    WHERE table_schema = 'v-commerce' 
-    GROUP BY table_schema
-")->fetch(PDO::FETCH_ASSOC);
-$dbSizeMb = $dbSizeResult['size_mb'] ?? 'Unknown';
-$totalTablesCount = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'v-commerce'")->fetchColumn();
+// 2. Database Stats (resilient — schema name differs per environment)
+$dbName = $pdo->query("SELECT DATABASE()")->fetchColumn() ?: 'v-commerce';
+$dbSizeMb = 'Unknown'; $totalTablesCount = 0; $lockedUsers = []; $failedLogins = [];
+try {
+    $dbSizeResult = $pdo->query("
+        SELECT ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) AS 'size_mb'
+        FROM information_schema.tables
+        WHERE table_schema = '{$dbName}'
+    ")->fetch(PDO::FETCH_ASSOC);
+    $dbSizeMb = $dbSizeResult['size_mb'] ?? 'Unknown';
+    $totalTablesCount = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '{$dbName}'")->fetchColumn();
+} catch (Throwable $e) { /* stats stay Unknown */ }
 
 // 3. Locked User Accounts
-$lockedUsers = $pdo->query("
-    SELECT u.id, u.name, u.email, u.login_attempts, u.account_locked_until,
-           t.name as tenant_name
-    FROM users u
-    LEFT JOIN tenants t ON u.tenant_id = t.id
-    WHERE u.account_locked_until > NOW() OR u.login_attempts >= 5
-    ORDER BY u.id DESC
-")->fetchAll(PDO::FETCH_ASSOC);
+try {
+    $lockedUsers = $pdo->query("
+        SELECT u.id, u.name, u.email, u.login_attempts, u.account_locked_until,
+               t.name as tenant_name
+        FROM users u
+        LEFT JOIN tenants t ON u.tenant_id = t.id
+        WHERE u.account_locked_until > NOW() OR u.login_attempts >= 5
+        ORDER BY u.id DESC
+    ")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) { $lockedUsers = []; }
 
 // 4. Recent Failed Login Attempts (last 24 hours)
-$failedLogins = $pdo->query("
-    SELECT la.*, u.name as user_name
-    FROM login_attempts la
-    LEFT JOIN users u ON la.user_id = u.id
-    WHERE la.attempted_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
-    ORDER BY la.id DESC
-    LIMIT 10
-")->fetchAll(PDO::FETCH_ASSOC);
+try {
+    $failedLogins = $pdo->query("
+        SELECT la.*, u.name as user_name
+        FROM login_attempts la
+        LEFT JOIN users u ON la.user_id = u.id
+        WHERE la.attempted_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+        ORDER BY la.id DESC
+        LIMIT 10
+    ")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) { $failedLogins = []; }
 ?>
 
 <div class="sa-content-wrapper">

@@ -1,3 +1,3 @@
 <?php
-header('Location: super-admin/index.php');
+header('Location: super-admin/');
 exit;

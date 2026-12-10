@@ -507,7 +507,7 @@ $(document).on('click', '[data-action]', function () {
 // APPROVE / REJECT / UNDO
 // ============================================================
 function approveMovement(id) {
-    if (!confirm('Approve this stock movement?')) return;
+    return window.AppConfirm('Approve this stock movement?').then(function (ok) { if (!ok) return;
 
     fetch(`api/product_stocks/approve.php?id=${id}`)
         .then(r => r.json())
@@ -516,6 +516,7 @@ function approveMovement(id) {
             if (d.status === 'success') loadPendingStocks();
         })
         .catch(() => showToast('Network error', 'error'));
+    });
 }
 
 function rejectMovement(id) {
@@ -801,7 +802,7 @@ function bulkUpdateStatus(status) {
     const ids = Array.from(selectedMovements);
     const action = status === 'approved' ? 'approve' : 'reject';
 
-    if (!confirm(`Are you sure you want to ${action} ${ids.length} item(s)?`)) return;
+    return window.AppConfirm(`Are you sure you want to ${action} ${ids.length} item(s)?`).then(function (ok) { if (!ok) return;
 
     fetch('api/product_stocks/bulk_update_status.php', {
         method: 'POST',
@@ -823,6 +824,7 @@ function bulkUpdateStatus(status) {
             }
         })
         .catch(() => showToast('Network error', 'error'));
+    });
 }
 
 function clearSelection() {
@@ -1043,39 +1045,9 @@ function capitalize(s) {
  *   showToast(message, type)
  *   showToast(type, message, duration)   (old signature)
  */
-function showToast(a, b, c) {
-    let message, type, duration;
-
-    if (['success','error','warning','info','danger'].includes(a)) {
-        // old signature: (type, message, duration)
-        type = a === 'danger' ? 'error' : a;
-        message = b;
-        duration = c || 3000;
-    } else {
-        // new signature: (message, type)
-        message = a;
-        type = b || 'info';
-        duration = 3000;
-    }
-
-    // Bootstrap-styled toast (Bootstrap 5)
-    const id = 'toast_' + Date.now();
-    const $t = $(`
-        <div id="${id}" class="toast align-items-center text-white bg-${type === 'error' ? 'danger' : type} border-0" role="alert">
-            <div class="d-flex">
-                <div class="toast-body">${escapeHtml(message)}</div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-            </div>
-        </div>
-    `);
-
-    if (!$('#toastContainer').length) {
-        $('body').append('<div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index:9999"></div>');
-    }
-    $('#toastContainer').append($t);
-    const toast = new bootstrap.Toast($t[0], { delay: duration });
-    toast.show();
-    $t.on('hidden.bs.toast', () => $t.remove());
+function showToast() {
+    if (window.__vcShowToast) return window.__vcShowToast.apply(null, arguments);
+    if (window.console) console.log.apply(console, arguments);
 }
 
 // ============================================================

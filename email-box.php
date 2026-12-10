@@ -1597,7 +1597,7 @@ function forwardCurrentMessage() {
 
 function deleteCurrentMessage() {
     if (!activeMessage) return;
-    if (confirm('Move this message to trash?')) {
+    window.AppConfirm('Move this message to trash?').then(function (ok) { if (ok) {
         $.post('api/email/messages.php', {
             action: 'move_trash',
             ids: [activeMessage.id]
@@ -1606,6 +1606,7 @@ function deleteCurrentMessage() {
             loadMessages();
         }, 'json');
     }
+    });
 }
 
 // File Attachment handling
@@ -1725,9 +1726,10 @@ function syncMailbox(btn, silent = false, syncAll = false) {
             }
         } else if (res.needs_config) {
             if (!silent) {
-                if (confirm(res.message + ' Would you like to configure your mailbox now?')) {
+                window.AppConfirm(res.message + ' Would you like to configure your mailbox now?').then(function (ok) { if (ok) {
                     openAddAccountModal();
                 }
+                });
             }
         } else {
             if (!silent) {
@@ -1908,9 +1910,7 @@ function setDefaultAccount(accountId) {
 }
 
 function deleteAccount(accountId) {
-    if (!confirm('Are you sure you want to disconnect and delete this email account?')) {
-        return;
-    }
+    return window.AppConfirm('Are you sure you want to disconnect and delete this email account?').then(function (ok) { if (!ok) return;
 
     $.post('api/email/settings.php', {
         action: 'delete',
@@ -1928,6 +1928,7 @@ function deleteAccount(accountId) {
             alert(res.error || 'Failed to delete account');
         }
     }, 'json');
+    });
 }
 
 function syncMailboxForAccount(accountId, btn) {

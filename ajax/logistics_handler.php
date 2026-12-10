@@ -682,10 +682,29 @@ try {
             $v_id        = (int)($_POST['vehicle_id'] ?? 0);
             $plate_no    = strtoupper(trim($_POST['plate_number'] ?? ''));
             $v_type      = trim($_POST['vehicle_type'] ?? 'van');
+
+            // "Others" in the category dropdown: use the category the user typed.
+            if ($v_type === 'other') {
+                $v_type = trim($_POST['vehicle_type_custom'] ?? '');
+                if ($v_type === '') {
+                    json_response(['success' => false, 'message' => 'Please type the vehicle category, or choose one from the list.']);
+                }
+            }
+            // Normalize to the same snake_case keys as the preset categories
+            // (e.g. "Reefer Van" -> reefer_van) so it can be reused/filtered.
+            $v_type = strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', $v_type));
+            $v_type = substr(trim($v_type, '_'), 0, 50);
+            if ($v_type === '' || $v_type === 'other') {
+                $v_type = 'van';
+            }
+
             $make_model  = trim($_POST['make_model'] ?? '');
             $max_payload = max(10, (float)($_POST['max_payload_kg'] ?? 1000.0));
             $cargo_vol   = max(0.1, (float)($_POST['cargo_volume_m3'] ?? 10.0));
             $status      = trim($_POST['status'] ?? 'available');
+            if (!in_array($status, ['available', 'on_trip', 'maintenance'], true)) {
+                $status = 'available';
+            }
             $branch_id   = !empty($_POST['current_branch_id']) ? (int)$_POST['current_branch_id'] : null;
             $ins_exp     = !empty($_POST['insurance_expiry']) ? $_POST['insurance_expiry'] : null;
             $insp_exp    = !empty($_POST['inspection_expiry']) ? $_POST['inspection_expiry'] : null;
@@ -697,6 +716,13 @@ try {
             }
 
             if ($v_id > 0) {
+                // Friendly duplicate guard when the plate is changed on edit.
+                $dupChk = $pdo->prepare("SELECT id FROM logistics_vehicles WHERE tenant_id = ? AND plate_number = ? AND id <> ? LIMIT 1");
+                $dupChk->execute([$tenant_id, $plate_no, $v_id]);
+                if ($dupChk->fetchColumn()) {
+                    json_response(['success' => false, 'message' => "A different vehicle with plate number {$plate_no} already exists."]);
+                }
+
                 $stmt = $pdo->prepare("
                     UPDATE logistics_vehicles SET
                         plate_number = ?, vehicle_type = ?, make_model = ?, max_payload_kg = ?, cargo_volume_m3 = ?,

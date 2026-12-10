@@ -1,8 +1,16 @@
 <?php
-require 'inc/dbconn.php'; 
+while (ob_get_level()) ob_end_clean();
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
+require_once 'inc/dbconn.php';
 header('Content-Type: application/json');
 
-$tenant_id = $_SESSION['tenant_id'] ?? 0;
+$tenant_id = (int)($_SESSION['tenant_id'] ?? 0);
+$user_id   = (int)($_SESSION['uid'] ?? $_SESSION['user_id'] ?? 0);
+if ($tenant_id <= 0 || $user_id <= 0) {
+    echo json_encode(["success" => false, "message" => "Not authenticated"]);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = trim($_POST['name'] ?? $_POST['brand_name'] ?? '');
@@ -13,6 +21,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$name) {
         echo json_encode(["success" => false, "message" => "Brand name is required."]);
         exit;
+    }
+    if ($slug === '') {
+        $slug = $name;
     }
 
     if (!$slug) {
@@ -39,13 +50,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // Insert new brand
-        $stmt = $pdo->prepare("INSERT INTO brands (tenant_id, name, slug, description, status, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
-        $stmt->execute([$tenant_id, $name, $slug, $description, $status]);
+        $stmt = $pdo->prepare("INSERT INTO brands (tenant_id, name, slug, description, status, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())");
+        $stmt->execute([$tenant_id, $name, $slug, $description, $status, $user_id]);
 
-        $id = $pdo->lastInsertId();
+        $id = (int)$pdo->lastInsertId();
         echo json_encode(["success" => true, "id" => $id, "name" => $name, "slug" => $slug]);
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000') {
+            echo json_encode(["success" => false, "message" => "A brand with this name or slug already exists."]);
+        } else {
+            error_log("add_brand failed: " . $e->getMessage());
+            echo json_encode(["success" => false, "message" => "Could not create brand. Please try again."]);
+        }
     } catch (Exception $e) {
-        echo json_encode(["success" => false, "message" => "Database error: " . $e->getMessage()]);
+        error_log("add_brand failed: " . $e->getMessage());
+        echo json_encode(["success" => false, "message" => "Could not create brand. Please try again."]);
     }
 } else {
     echo json_encode(["success" => false, "message" => "Invalid request method."]);

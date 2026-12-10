@@ -751,7 +751,7 @@ window.editCustomer = window.editCustomer || function(id) {
 };
 
 window.deleteCustomer = window.deleteCustomer || function(id) {
-    if (!confirm('Are you sure you want to delete this customer? This action will archive their record.')) return;
+    return window.AppConfirm('Are you sure you want to delete this customer? This action will archive their record.').then(function (ok) { if (!ok) return;
     $.post('<?= $base_url ?>api/customers/delete_customer.php', { id: id }, function(res) {
         if (res.success) {
             if (typeof showToast === 'function') showToast('Customer deleted successfully', 'success');
@@ -761,5 +761,6 @@ window.deleteCustomer = window.deleteCustomer || function(id) {
             alert(res.message || 'Failed to delete customer');
         }
     }, 'json');
+    });
 };
 </script>

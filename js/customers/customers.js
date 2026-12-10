@@ -678,9 +678,7 @@ $(document).ready(function() {
         const ids = Array.from(selectedCustomers);
         const action = status === 'active' ? 'activate' : 'deactivate';
         
-        if (!confirm(`Are you sure you want to ${action} ${ids.length} customer(s)?`)) {
-            return;
-        }
+        if (!(await window.AppConfirm(`Are you sure you want to ${action} ${ids.length} customer(s)?`))) return;
         
         try {
             showLoading();
@@ -718,9 +716,7 @@ $(document).ready(function() {
         
         const ids = Array.from(selectedCustomers);
         
-        if (!confirm(`Are you sure you want to delete ${ids.length} customer(s)? This action cannot be undone.`)) {
-            return;
-        }
+        if (!(await window.AppConfirm(`Are you sure you want to delete ${ids.length} customer(s)? This action cannot be undone.`))) return;
         
         try {
             showLoading();
@@ -788,30 +784,9 @@ $(document).ready(function() {
         $('#paginationContainer').html('');
     }
 
-    function showToast(message, type = 'info') {
-        // Remove existing toasts
-        $('.toast').remove();
-        
-        const toastHtml = `
-            <div class="toast align-items-center text-bg-${type} border-0 position-fixed bottom-0 end-0 m-3" 
-                role="alert" aria-live="assertive" aria-atomic="true">
-                <div class="d-flex">
-                    <div class="toast-body">
-                        <i class="ti ti-${type === 'success' ? 'check' : type === 'error' ? 'x' : 'info-circle'} me-2"></i>
-                        ${escapeHtml(message)}
-                    </div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-                </div>
-            </div>
-        `;
-        
-        $('body').append(toastHtml);
-        
-        const toastElement = $('.toast');
-        const toast = new bootstrap.Toast(toastElement[0], {
-            delay: 3000
-        });
-        toast.show();
+    function showToast() {
+        if (window.__vcShowToast) return window.__vcShowToast.apply(null, arguments);
+        if (window.console) console.log.apply(console, arguments);
     }
 
 
@@ -897,9 +872,7 @@ $(document).ready(function() {
     };
 
     window.deleteCustomer = function(customerId) {
-        if (!confirm('Are you sure you want to delete this customer? This action will archive their record.')) {
-            return;
-        }
+        return window.AppConfirm('Are you sure you want to delete this customer? This action will archive their record.').then(function (ok) { if (!ok) return;
         
         showLoading();
         $.ajax({
@@ -920,6 +893,7 @@ $(document).ready(function() {
                 hideLoading();
                 showToast('Failed to delete customer due to server error', 'danger');
             }
+        });
         });
     };
 
@@ -1038,25 +1012,12 @@ $(document).ready(function() {
         currentCustomerToDelete = null;
     });
 
-    // Notification function
-    function showNotification(type, message) {
-        const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
-        const icon = type === 'success' ? 'ti ti-check' : 'ti ti-alert-circle';
-        
-        const notification = $(`
-            <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
-                style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;" role="alert">
-                <i class="${icon} me-2"></i>
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        `);
-        
-        $('body').append(notification);
-        
-        setTimeout(() => {
-            notification.alert('close');
-        }, 5000);
+    // Modern notifications: delegate to the central system (assets/js/modern-alerts.js).
+    // NOTE: this helper keeps its legacy reversed (type, message) signature;
+    // arguments are passed through unchanged.
+    function showNotification() {
+        if (window.__vcShowToast) return window.__vcShowToast.apply(null, arguments);
+        if (window.console) console.log.apply(window.console, arguments);
     }
 
     // Refresh customer list after adding new customer

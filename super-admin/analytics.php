@@ -57,7 +57,7 @@ $stalledTenants = $pdo->query("
             </h3>
             <p class="text-muted small mb-0">Discover which system capabilities tenants use most, where drop-offs happen, and who your power merchants are.</p>
         </div>
-        <a href="tenants.php" class="btn btn-outline-primary btn-sm rounded-pill">
+        <a href="<?= saUrl('tenants') ?>" class="btn btn-outline-primary btn-sm rounded-pill">
             <i class="ti ti-building me-1"></i> View All Merchants
         </a>
     </div>

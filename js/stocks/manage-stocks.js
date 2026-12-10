@@ -1334,7 +1334,7 @@ class ManageStocks {
     }
 
     async receiveTransfer(id) {
-        if (!confirm('Confirm receipt of this transfer? Stock will be added to the destination branch.')) return;
+        if (!(await window.AppConfirm('Confirm receipt of this transfer? Stock will be added to the destination branch.'))) return;
 
         const $btn = $(`.btn-receive-transfer[data-id="${id}"]`).prop('disabled', true);
         const orig = $btn.html();
@@ -1617,29 +1617,9 @@ class ManageStocks {
     }
 
     toast(message, type = 'info') {
+        // Central modern system (assets/js/modern-alerts.js)
         if (!message) return;
-        const colors = {
-            success: 'bg-success',
-            error: 'bg-danger',
-            warning: 'bg-warning text-dark',
-            info: 'bg-info text-dark'
-        };
-
-        if (!$('#toastContainer').length) {
-            $('body').append('<div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index:9999"></div>');
-        }
-
-        const $t = $(`
-            <div class="toast align-items-center text-white ${colors[type] || 'bg-secondary'} border-0" role="alert">
-                <div class="d-flex">
-                    <div class="toast-body">${this.escapeHtml(message)}</div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                </div>
-            </div>
-        `);
-        $('#toastContainer').append($t);
-        new bootstrap.Toast($t[0], { delay: 3000 }).show();
-        $t.on('hidden.bs.toast', () => $t.remove());
+        if (window.__vcShowToast) return window.__vcShowToast(message, type);
     }
 
     // ============================================================

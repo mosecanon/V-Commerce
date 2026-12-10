@@ -199,7 +199,7 @@ $paged_leaves = array_slice($leaves, $offset, $per_page);
   <div class="col-md-4">
     <div class="card border-0 shadow-sm text-center">
       <div class="card-body py-3">
-        <div class="text-warning fw-bolder" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($pending_leaves) ?></div>
+        <div class="text-warning fw-bolder" id="statPendingLeaves" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($pending_leaves) ?></div>
         <small class="text-muted fw-bold text-uppercase" style="font-size:11px; letter-spacing:0.5px;">Pending Approval</small>
       </div>
     </div>
@@ -207,7 +207,7 @@ $paged_leaves = array_slice($leaves, $offset, $per_page);
   <div class="col-md-4">
     <div class="card border-0 shadow-sm text-center">
       <div class="card-body py-3">
-        <div class="text-success fw-bolder" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($approved_leaves) ?></div>
+        <div class="text-success fw-bolder" id="statApprovedLeaves" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($approved_leaves) ?></div>
         <small class="text-muted fw-bold text-uppercase" style="font-size:11px; letter-spacing:0.5px;">Approved Leaves</small>
       </div>
     </div>
@@ -215,7 +215,7 @@ $paged_leaves = array_slice($leaves, $offset, $per_page);
   <div class="col-md-4">
     <div class="card border-0 shadow-sm text-center">
       <div class="card-body py-3">
-        <div class="text-primary fw-bolder" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($total_leaves) ?></div>
+        <div class="text-primary fw-bolder" id="statTotalLeaves" style="font-size: 1.85rem !important; font-weight: 800; line-height: 1.2;"><?= number_format($total_leaves) ?></div>
         <small class="text-muted fw-bold text-uppercase" style="font-size:11px; letter-spacing:0.5px;">Total Requests</small>
       </div>
     </div>
@@ -260,9 +260,9 @@ $paged_leaves = array_slice($leaves, $offset, $per_page);
         <thead class="table-light">
           <tr><th>#</th><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th class="text-end" style="min-width: 140px;">Actions</th></tr>
         </thead>
-        <tbody>
+        <tbody id="leavesTableBody">
           <?php if (empty($paged_leaves)): ?>
-          <tr><td colspan="9" class="text-center text-muted py-5">No leave requests found.</td></tr>
+          <tr id="noLeavesRow"><td colspan="9" class="text-center text-muted py-5">No leave requests found.</td></tr>
           <?php else: ?>
           <?php foreach ($paged_leaves as $i => $l): ?>
           <tr>
@@ -330,7 +330,8 @@ $paged_leaves = array_slice($leaves, $offset, $per_page);
         <h5 class="modal-title">Request Leave</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <form method="POST" action="api/leaves/create.php">
+      <form method="POST" action="api/leaves/create.php" id="addLeaveForm">
+        <input type="hidden" name="ajax" value="1">
         <input type="hidden" name="tenant_id" value="<?= $tenant_id ?>">
         <div class="modal-body">
           <div class="row g-3">
@@ -370,7 +371,7 @@ $paged_leaves = array_slice($leaves, $offset, $per_page);
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Submit Request</button>
+          <button type="submit" class="btn btn-primary" id="addLeaveSubmitBtn">Submit Request</button>
         </div>
       </form>
     </div>
@@ -463,6 +464,140 @@ function liveFilterLeaves(val) {
     r.style.display = text.includes(term) ? '' : 'none';
   });
 }
+
+/* ---------- Request Leave: AJAX submit (no page reload) + modern success dialog ---------- */
+function leaveEscapeHtml(value) {
+    var d = document.createElement('div');
+    d.textContent = (value === null || value === undefined) ? '' : String(value);
+    return d.innerHTML;
+}
+
+function buildLeaveRow(l, canApprove, canReject, canEdit, canDelete) {
+    var tr = document.createElement('tr');
+    tr.className = 'leave-row';
+    var status = (l.status || 'pending').toLowerCase();
+    var badge = status === 'approved' ? 'success' : (status === 'rejected' ? 'danger' : 'warning');
+    var reason = l.reason || '';
+    var reasonText = reason.length > 40 ? reason.substring(0, 40) + '...' : reason;
+    tr.innerHTML = '<td>1</td>'
+        + '<td><strong>' + leaveEscapeHtml(l.emp_name || '') + '</strong></td>'
+        + '<td><span class="badge bg-light text-dark border">' + leaveEscapeHtml(l.leave_type || '') + '</span></td>'
+        + '<td>' + leaveEscapeHtml(l.start_date_formatted || '') + '</td>'
+        + '<td>' + leaveEscapeHtml(l.end_date_formatted || '') + '</td>'
+        + '<td class="fw-bold">' + leaveEscapeHtml(l.days || 1) + ' days</td>'
+        + '<td>' + leaveEscapeHtml(reasonText) + '</td>'
+        + '<td><span class="badge bg-' + badge + '">' + leaveEscapeHtml(status.charAt(0).toUpperCase() + status.slice(1)) + '</span></td>'
+        + '<td class="text-end text-nowrap"></td>';
+
+    var actions = tr.querySelector('td.text-end');
+    if (status === 'pending' && canApprove) {
+        var approve = document.createElement('a');
+        approve.href = 'hr-leaves.php?action=approve&id=' + encodeURIComponent(l.id || '');
+        approve.className = 'btn btn-sm btn-outline-success me-1';
+        approve.title = 'Approve Leave';
+        approve.innerHTML = '<i class="ti ti-check"></i>';
+        actions.appendChild(approve);
+    }
+    if (status === 'pending' && canReject) {
+        var reject = document.createElement('a');
+        reject.href = 'hr-leaves.php?action=reject&id=' + encodeURIComponent(l.id || '');
+        reject.className = 'btn btn-sm btn-outline-warning me-1';
+        reject.title = 'Reject Leave';
+        reject.innerHTML = '<i class="ti ti-x"></i>';
+        actions.appendChild(reject);
+    }
+    if (canEdit) {
+        var editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-sm btn-outline-primary me-1';
+        editBtn.title = 'Edit Leave';
+        editBtn.innerHTML = '<i class="ti ti-edit"></i>';
+        editBtn.addEventListener('click', function () { openEditLeaveModal(l); });
+        actions.appendChild(editBtn);
+    }
+    if (canDelete) {
+        var del = document.createElement('a');
+        del.href = 'hr-leaves.php?action=delete&id=' + encodeURIComponent(l.id || '');
+        del.className = 'btn btn-sm btn-outline-danger';
+        del.title = 'Delete Leave';
+        del.setAttribute('data-confirm', 'Are you sure you want to delete this leave request?');
+        del.innerHTML = '<i class="ti ti-trash"></i>';
+        actions.appendChild(del);
+    }
+    return tr;
+}
+
+(function () {
+    var addForm = document.getElementById('addLeaveForm');
+    if (!addForm || !window.fetch) return; // progressive enhancement: plain POST otherwise
+
+    addForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        var btn = document.getElementById('addLeaveSubmitBtn');
+        var originalBtnHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Submitting...';
+        }
+
+        fetch(addForm.action, {
+            method: 'POST',
+            body: new FormData(addForm),
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            credentials: 'same-origin'
+        })
+        .then(function (response) {
+            return response.text().then(function (text) {
+                try { return JSON.parse(text); }
+                catch (err) { throw new Error('Unexpected server response. Please try again.'); }
+            });
+        })
+        .then(function (res) {
+            if (res && res.success && res.leave) {
+                var tbody = document.getElementById('leavesTableBody');
+                if (tbody) {
+                    var noRow = document.getElementById('noLeavesRow');
+                    if (noRow) noRow.remove();
+                    tbody.insertBefore(buildLeaveRow(res.leave, res.can_approve, res.can_reject, res.can_edit, res.can_delete), tbody.children[0] || null);
+                    tbody.querySelectorAll('tr.leave-row').forEach(function (row, idx) {
+                        var firstCell = row.querySelector('td');
+                        if (firstCell) firstCell.textContent = idx + 1;
+                    });
+                }
+                if (res.stats) {
+                    var elPending = document.getElementById('statPendingLeaves');
+                    var elApproved = document.getElementById('statApprovedLeaves');
+                    var elTotal = document.getElementById('statTotalLeaves');
+                    if (elPending) elPending.textContent = Number(res.stats.pending || 0).toLocaleString();
+                    if (elApproved) elApproved.textContent = Number(res.stats.approved || 0).toLocaleString();
+                    if (elTotal) elTotal.textContent = Number(res.stats.total || 0).toLocaleString();
+                }
+
+                var modalEl = document.getElementById('addLeaveModal');
+                if (window.bootstrap && modalEl) {
+                    var instance = bootstrap.Modal.getInstance(modalEl);
+                    if (instance) instance.hide();
+                }
+                addForm.reset();
+
+                if (window.AppAlert) {
+                    AppAlert.success(res.message || 'Leave request submitted successfully!', 'Success');
+                }
+            } else {
+                var message = (res && res.message) || 'Could not submit leave request. Please try again.';
+                if (window.AppAlert) { AppAlert.error(message); } else { alert(message); }
+            }
+        })
+        .catch(function (err) {
+            var message = (err && err.message) ? err.message : 'Network error. Please check your connection and try again.';
+            if (window.AppAlert) { AppAlert.error(message); } else { alert(message); }
+        })
+        .finally(function () {
+            if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml; }
+        });
+    });
+})();
 </script>
 
 <?php include_once 'inc/footer.php'; ?>

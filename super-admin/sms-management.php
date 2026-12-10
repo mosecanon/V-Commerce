@@ -76,7 +76,7 @@ $totalCreditsRemaining = (int)$pdo->query("SELECT COALESCE(SUM(balance), 0) FROM
             <div class="sa-kpi-card">
                 <span class="text-muted small fw-semibold text-uppercase d-block mb-1">Pending Custom Tags</span>
                 <h3 class="fw-bold text-warning mb-1"><?= number_format($intel['pending_sender_ids']) ?></h3>
-                <a href="sender-ids.php" class="small text-primary text-decoration-none">Open review queue &rarr;</a>
+                <a href="<?= saUrl('sender-ids') ?>" class="small text-primary text-decoration-none">Open review queue &rarr;</a>
             </div>
         </div>
     </div>

@@ -26,6 +26,15 @@ if ($user_id) {
 $branchName = $branch['name'] ?? 'Main Branch';
 $userName   = $user['name']   ?? 'User';
 
+// M-Pesa STK Push connection state (same gate as api/payments/initiate-stk.php)
+$mpesaStkConnected = false;
+try {
+    $mpStmt = $pdo->prepare("SELECT mpesa_enabled, mpesa_tested FROM tenants WHERE id = ? LIMIT 1");
+    $mpStmt->execute([$tenant_id]);
+    $mpRow = $mpStmt->fetch(PDO::FETCH_ASSOC);
+    $mpesaStkConnected = !empty($mpRow['mpesa_enabled']) && !empty($mpRow['mpesa_tested']);
+} catch (Throwable $e) { $mpesaStkConnected = false; }
+
 // ---- Prefill dashboard with today's cashier totals (server-side, no flash) ----
 $todayStart = date('Y-m-d 00:00:00');
 $todayEnd   = date('Y-m-d 23:59:59');
@@ -771,6 +780,14 @@ if ($tenant_id) {
                         <label class="form-label fw-semibold" style="font-size:12.5px;color:var(--text-2)">M-Pesa Phone</label>
                         <input type="tel" id="mpesaPhone" class="form-control" style="height:52px;border-radius:10px;font-size:16px;font-weight:600" placeholder="7XX XXX XXX">
                     </div>
+                    <div id="stkNotConnectedWarning" class="alert alert-warning d-flex gap-2" style="border-radius:10px;<?= $mpesaStkConnected ? 'display:none' : '' ?>" role="alert">
+                        <i class="ti ti-alert-triangle fs-18 mt-1"></i>
+                        <div class="small">
+                            <strong>M-Pesa STK Push is not connected for this business yet.</strong><br>
+                            <a href="<?= url('mpesa-setup') ?>" class="fw-bold">Connect M-Pesa →</a> to use STK Push here.
+                            <br>Alternatively use <a href="javascript:void(0)" data-switch-method="mpesa_manual" class="fw-bold">M-Pesa Manual</a> (enter the code from the customer's SMS — works without connecting) or <a href="javascript:void(0)" data-switch-method="cash" class="fw-bold">Cash</a>.
+                        </div>
+                    </div>
                 </div>
 
                 <div id="manualSection" style="display:none">
@@ -782,6 +799,7 @@ if ($tenant_id) {
                         <label class="form-label fw-semibold" style="font-size:12.5px;color:var(--text-2)">Customer Name</label>
                         <input type="text" id="mpesaCustomerName" class="form-control" style="height:52px;border-radius:10px">
                     </div>
+                    <p class="small text-muted mb-0"><i class="ti ti-circle-check me-1 text-success"></i>Manual M-Pesa works without connecting STK Push — just enter the code from the customer's payment SMS.</p>
                 </div>
 
                 <div id="paymentStatus" class="alert d-none" style="border-radius:10px;font-size:13px;font-weight:600"></div>
@@ -810,6 +828,8 @@ if ($tenant_id) {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/plugins/sweetalert/sweetalert2.all.min.js"></script>
+<script src="assets/js/modern-alerts.js?v=20261209"></script>
 
 <script>
 /* ============================================================
@@ -827,24 +847,10 @@ const POS = {
     isProcessingPayment: false
 };
 
-/* ---------- Toast ---------- */
+/* ---------- Toast (till feedback — transient modern toast, never blocks scanning) ---------- */
 function toast(msg, type = 'info') {
-    const colors = { success:'#10B981', error:'#EF4444', warning:'#F59E0B', info:'#176FB8' };
-    document.querySelectorAll('#posToast').forEach(el => el.remove());
-    const el = document.createElement('div');
-    el.id = 'posToast';
-    Object.assign(el.style, {
-        position:'fixed', bottom:'22px', right:'22px', zIndex:9999,
-        background: colors[type] || colors.info, color:'#fff',
-        padding:'12px 20px', borderRadius:'12px', fontSize:'13.5px', fontWeight:'600',
-        boxShadow:'0 8px 24px rgba(0,0,0,0.18)', opacity:'0',
-        transform:'translateY(12px)', transition:'opacity .3s, transform .3s'
-    });
-    el.textContent = msg;
-    document.body.appendChild(el);
-    requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; });
-    setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(12px)'; }, 2400);
-    setTimeout(() => el.remove(), 2800);
+    if (window.__vcShowToast) return window.__vcShowToast(msg, type, '', 2500);
+    if (window.console) console.log(msg);
 }
 
 /* ---------- Money ---------- */
@@ -1146,6 +1152,7 @@ document.getElementById('checkoutBtn').addEventListener('click', async () => {
         document.getElementById('mpesaCustomerName').value = '';
         document.getElementById('cashSection').style.display = 'none';
         document.getElementById('stkSection').style.display = 'none';
+        document.getElementById('stkNotConnectedWarning').style.display = 'none';
         document.getElementById('manualSection').style.display = 'none';
         document.getElementById('paymentStatus').classList.add('d-none');
 
@@ -1159,11 +1166,25 @@ document.getElementById('checkoutBtn').addEventListener('click', async () => {
 });
 
 /* ---------- Payment modal ---------- */
+const MPESA_STK_CONNECTED = <?= $mpesaStkConnected ? 'true' : 'false' ?>;
 document.getElementById('paymentMethod').addEventListener('change', function () {
     ['cashSection','stkSection','manualSection'].forEach(s => document.getElementById(s).style.display = 'none');
+    document.getElementById('stkNotConnectedWarning').style.display = 'none';
     if (this.value === 'cash') document.getElementById('cashSection').style.display = 'block';
-    if (this.value === 'mpesa_stk') document.getElementById('stkSection').style.display = 'block';
+    if (this.value === 'mpesa_stk') {
+        document.getElementById('stkSection').style.display = 'block';
+        document.getElementById('stkNotConnectedWarning').style.display = MPESA_STK_CONNECTED ? 'none' : 'flex';
+    }
     if (this.value === 'mpesa_manual') document.getElementById('manualSection').style.display = 'block';
+});
+
+// Quick-switch links inside the STK warning (Manual works without connecting)
+document.querySelectorAll('[data-switch-method]').forEach(function(el) {
+    el.addEventListener('click', function() {
+        const sel = document.getElementById('paymentMethod');
+        sel.value = el.getAttribute('data-switch-method');
+        sel.dispatchEvent(new Event('change'));
+    });
 });
 
 document.getElementById('cashReceived').addEventListener('input', function () {
@@ -1222,6 +1243,7 @@ async function payCash() {
 }
 
 async function payStk() {
+    if (!MPESA_STK_CONNECTED) throw new Error('M-Pesa STK Push is not connected for this business. Use M-Pesa Manual or Cash, or connect M-Pesa in M-Pesa Connect settings.');
     const phone = (document.getElementById('mpesaPhone').value || '').replace(/\D/g,'');
     if (phone.length !== 9 || !/^7/.test(phone)) throw new Error('Enter a valid 9-digit M-Pesa number starting with 7');
 
@@ -1323,10 +1345,11 @@ document.getElementById('catStrip').addEventListener('click', (e) => {
 
 document.getElementById('clearCartBtn').addEventListener('click', () => {
     if (!Object.keys(POS.order).length) return;
-    if (confirm('Clear the entire order?')) {
-        POS.order = {};
-        renderCart();
-        toast('Order cleared', 'info');
+    const doClear = () => { POS.order = {}; renderCart(); toast('Order cleared', 'info'); };
+    if (window.AppConfirm) {
+        window.AppConfirm('Clear the entire order?').then(function (ok) { if (ok) doClear(); });
+    } else if (window.__vcNativeConfirm && window.__vcNativeConfirm('Clear the entire order?')) {
+        doClear();
     }
 });
 

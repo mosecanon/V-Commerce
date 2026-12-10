@@ -531,25 +531,10 @@ function exportSuppliers(type) {
     showNotification('Exporting suppliers data...', 'info');
 }
 
-// Optional: Notification function
+// Modern notifications: delegate to the central system (assets/js/modern-alerts.js)
 function showNotification(message, type = 'info') {
-    // You can use your existing notification system or create a simple one
-    const notification = document.createElement('div');
-    notification.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
-    notification.style.cssText = 'top: 20px; right: 20px; z-index: 1050;';
-    notification.innerHTML = `
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
-    
-    document.body.appendChild(notification);
-    
-    // Auto remove after 3 seconds
-    setTimeout(() => {
-        if (notification.parentNode) {
-            notification.remove();
-        }
-    }, 3000);
+    if (window.__vcShowToast) return window.__vcShowToast(message, type);
+    if (window.console) console.log(message);
 }
 
 // Update status filter to track active status

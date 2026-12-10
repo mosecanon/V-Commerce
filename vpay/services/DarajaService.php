@@ -58,6 +58,29 @@ class DarajaService {
      * Get Daraja credentials from tenants table
      */
     private function getTenantDarajaCredentials(int $tenantId): array {
+        // Preferred source: the encrypted M-Pesa vault (AES-256-GCM at rest).
+        try {
+            $vaultFile = __DIR__ . '/../../inc/MpesaVault.php';
+            if (is_file($vaultFile)) {
+                require_once $vaultFile;
+                $vault = new \MpesaVault();
+                $creds = $vault->loadCredentials($this->pdo, $tenantId);
+                if (!empty($creds['consumer_key']) && !empty($creds['consumer_secret']) && (int)($creds['tested'] ?? 0) === 1) {
+                    return [
+                        'daraja_consumer_key'    => $creds['consumer_key'],
+                        'daraja_consumer_secret' => $creds['consumer_secret'],
+                        'daraja_shortcode'       => $creds['shortcode'],
+                        'daraja_passkey'         => $creds['passkey'],
+                        'daraja_environment'     => $creds['environment'] === 'production' ? 'production' : 'sandbox',
+                        'payment_mode'           => 'managed',
+                        'vpay_managed'           => true,
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log("MpesaVault load failed for tenant $tenantId: " . $e->getMessage());
+        }
+
         try {
             $stmt = $this->pdo->prepare("
                 SELECT 
@@ -150,7 +173,7 @@ class DarajaService {
         
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        
         
         if ($httpCode !== 200) {
             throw new \RuntimeException('Failed to get Daraja access token. HTTP Code: ' . $httpCode);
@@ -198,6 +221,17 @@ class DarajaService {
             $timestamp = date('YmdHis');
             $password = base64_encode($shortcode . $passkey . $timestamp);
             
+            $callbackUrl = $this->getCallbackUrl();
+            if (!$this->isCallbackUrlPubliclyReachableUrl($callbackUrl)) {
+                return [
+                    'success' => false,
+                    'error' => 'Invalid CallBackURL: Safaricom requires a public HTTPS callback URL reachable from the internet, but the configured URL is "' . $callbackUrl . '". Localhost/private addresses cannot receive Safaricom callbacks. Configure a public HTTPS domain (or expose this host through a secure tunnel for testing), then try again.',
+                    'error_code' => 'invalid_callback_url',
+                    'callback_url' => $callbackUrl,
+                    'source' => $this->config['source'] ?? 'unknown'
+                ];
+            }
+
             $payload = [
                 'BusinessShortCode' => $shortcode,
                 'Password' => $password,
@@ -207,7 +241,7 @@ class DarajaService {
                 'PartyA' => $phone_number,
                 'PartyB' => $shortcode,
                 'PhoneNumber' => $phone_number,
-                'CallBackURL' => $this->getCallbackUrl(),
+                'CallBackURL' => $callbackUrl,
                 'AccountReference' => $intent_reference,
                 'TransactionDesc' => 'VPOS Payment via VPAY'
             ];
@@ -229,7 +263,7 @@ class DarajaService {
             
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
+            
             
             $data = json_decode($response, true);
             
@@ -291,7 +325,7 @@ class DarajaService {
             curl_setopt($ch, CURLOPT_TIMEOUT, 30);
             
             $response = curl_exec($ch);
-            curl_close($ch);
+            
             
             $data = json_decode($response, true);
             
@@ -328,8 +362,34 @@ class DarajaService {
         
         // Auto-detect based on environment
         $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
-        $base_url = $protocol . '://' . $_SERVER['HTTP_HOST'];
+        $base_url = $protocol . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
         return $base_url . '/api/vpay/daraja-callback.php';
+    }
+
+    public function getCallbackUrlPublic(): string {
+        return $this->getCallbackUrl();
+    }
+
+    public function isCallbackUrlPubliclyReachableUrl(?string $url = null): bool {
+        $url = $url ?: $this->getCallbackUrl();
+        $parts = parse_url((string)$url);
+        if (($parts['scheme'] ?? '') !== 'https') {
+            return false;
+        }
+        $host = strtolower((string)($parts['host'] ?? ''));
+        if ($host === '' || $host === 'localhost' || $host === '127.0.0.1' || $host === '::1') {
+            return false;
+        }
+        if (preg_match('/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/', $host)) {
+            return false;
+        }
+        if (preg_match('/\.(local|internal|lan|home)$/', $host)) {
+            return false;
+        }
+        if (!empty($parts['port']) && !in_array((int)$parts['port'], [443, 80], true)) {
+            return false;
+        }
+        return true;
     }
     
     /**

@@ -54,9 +54,14 @@ if ($selectedTenantId > 0) {
     $stmt->execute([$email, $selectedTenantId]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$user || !password_verify($password, $user['password'])) {
-        recordFailedLogin($pdo, $email, $user ?: null, 'invalid_credentials');
-        echo json_encode(["status" => "error", "message" => "Invalid email or password for this company"]);
+    if (!$user) {
+        recordFailedLogin($pdo, $email, null, 'email_not_found');
+        echo json_encode(["status" => "error", "message" => "No account was found with this email in the selected company. Please check the email address or choose a different company workspace."]);
+        exit;
+    }
+    if (!password_verify($password, $user['password'])) {
+        recordFailedLogin($pdo, $email, $user, 'wrong_password');
+        echo json_encode(["status" => "error", "message" => "Incorrect password for this account. Please try again — check Caps Lock, or use Forgot Password if you've forgotten it."]);
         exit;
     }
 } else {
@@ -73,14 +78,16 @@ if ($selectedTenantId > 0) {
     $allAccounts = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     if (!$allAccounts) {
-        recordFailedLogin($pdo, $email, null, 'invalid_credentials');
-        echo json_encode(["status" => "error", "message" => "Invalid email or password"]);
+        recordFailedLogin($pdo, $email, null, 'email_not_found');
+        echo json_encode(["status" => "error", "message" => "No account was found with this email address. Please check the spelling — or create an account if you're new here."]);
         exit;
     }
 
     $validAccounts = [];
+    $passwordMatchedAny = false;
     foreach ($allAccounts as $acc) {
         if (password_verify($password, $acc['password'])) {
+            $passwordMatchedAny = true;
             if (isset($acc['status']) && (string)$acc['status'] === '0') {
                 continue; // Skip inactive user account
             }
@@ -89,8 +96,13 @@ if ($selectedTenantId > 0) {
     }
 
     if (empty($validAccounts)) {
-        recordFailedLogin($pdo, $email, $allAccounts[0] ?? null, 'invalid_credentials');
-        echo json_encode(["status" => "error", "message" => "Invalid email or password"]);
+        if (!$passwordMatchedAny) {
+            recordFailedLogin($pdo, $email, $allAccounts[0] ?? null, 'wrong_password');
+            echo json_encode(["status" => "error", "message" => "Incorrect password for this account. Please try again — if you've forgotten it, use Forgot Password."]);
+        } else {
+            recordFailedLogin($pdo, $email, $allAccounts[0] ?? null, 'account_disabled');
+            echo json_encode(["status" => "error", "message" => "This account is inactive. Please contact your administrator."]);
+        }
         exit;
     }
 
@@ -177,7 +189,7 @@ if ($validTenant && ($validTenant['status'] ?? '') === 'suspended') {
     if (!in_array(strtolower(trim($email)), $superEmails)) {
         echo json_encode([
             "status"  => "error", 
-            "message" => "This business workspace has been suspended by platform administration. Please contact support@veen.africa to resolve."
+            "message" => "This business account has been suspended by V-Commerce administration. All users have been logged out until the suspension is lifted. Please contact support@veenafrica.com for assistance."
         ]);
         exit;
     }

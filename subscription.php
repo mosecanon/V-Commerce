@@ -147,11 +147,11 @@ include_once 'inc/navigation.php';
 
             <!-- Billing Toggle Switch -->
             <div class="d-flex align-items-center gap-3 mt-3 mt-md-0" style="background: #fff; padding: 8px 18px; border-radius: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
-                <span class="fs-13 fw-bold text-dark" id="btnMonthly">Monthly Billing</span>
+                <span class="fs-13 fw-bold text-muted" id="btnMonthly">Monthly Billing</span>
                 <div class="form-check form-switch m-0" style="min-height: auto;">
-                    <input class="form-check-input" type="checkbox" id="pricingCycleSwitch" style="cursor: pointer; width: 44px; height: 22px;">
+                    <input class="form-check-input" type="checkbox" id="pricingCycleSwitch" style="cursor: pointer; width: 44px; height: 22px;" checked>
                 </div>
-                <span class="fs-13 fw-bold text-muted" id="btnYearly">
+                <span class="fs-13 fw-bold text-dark" id="btnYearly">
                     Annual Billing 
                     <span class="badge bg-success text-white ms-1" style="font-size: 10px; border-radius: 20px;">Save 17% (2 Mo Free)</span>
                 </span>
@@ -189,9 +189,9 @@ include_once 'inc/navigation.php';
                                 </div>
                                 <div class="mb-4">
                                     <span class="fs-28 fw-extrabold text-dark plan-price-display" data-monthly="<?= $pMonthly ?>" data-yearly="<?= $pYearly ?>">
-                                        <?= $isTrial ? 'KES 0' : 'KES ' . number_format($pMonthly, 0) ?>
+                                        <?= $isTrial ? 'KES 0' : 'KES ' . number_format($pYearly, 0) ?>
                                     </span>
-                                    <small class="text-muted plan-period-display"><?= $isTrial ? ('/ ' . (!empty($p['trial_days']) ? (int)$p['trial_days'] : (function_exists('get_system_trial_days') ? get_system_trial_days($pdo) : 30)) . ' days') : '/ month' ?></small>
+                                    <small class="text-muted plan-period-display"><?= $isTrial ? ('/ ' . (!empty($p['trial_days']) ? (int)$p['trial_days'] : (function_exists('get_system_trial_days') ? get_system_trial_days($pdo) : 30)) . ' days') : '/ year (≈ KES ' . number_format(round($pYearly / 12), 0) . '/mo billed annually)' ?></small>
                                 </div>
                                 <hr class="my-3 opacity-25">
                                 <ul class="list-unstyled mb-4 d-flex flex-column gap-2 fs-14">
@@ -359,20 +359,12 @@ document.addEventListener("DOMContentLoaded", function() {
     const payModalEl = document.getElementById('paymentMethodModal');
     const payModal = new bootstrap.Modal(payModalEl);
 
+    // Modern notifications: delegate to the central system (assets/js/modern-alerts.js).
+    // NOTE: STK/phone progress messages below pass 'info' and render as small
+    // auto-dismissing modern toasts; completion messages use the centred dialog.
     function showToast(message, variant = 'success') {
-        const container = document.getElementById('toastContainer');
-        const toastEl = document.createElement('div');
-        toastEl.className = `toast align-items-center text-white bg-${variant} border-0 shadow-lg`;
-        toastEl.role = 'alert';
-        toastEl.innerHTML = `
-            <div class="d-flex">
-                <div class="toast-body fs-14">${message}</div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-            </div>`;
-        container.appendChild(toastEl);
-        const bsToast = new bootstrap.Toast(toastEl, { delay: 5000 });
-        bsToast.show();
-        toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+        if (window.__vcShowToast) return window.__vcShowToast(message, variant);
+        if (window.console) console.log(message);
     }
 
     function ensurePaystackLoaded(callback) {
@@ -414,7 +406,8 @@ document.addEventListener("DOMContentLoaded", function() {
                 });
                 document.querySelectorAll('.plan-period-display').forEach(el => {
                     if (!el.textContent.includes('days')) {
-                        el.textContent = '/ year';
+                        const y = parseFloat(el.previousElementSibling.getAttribute('data-yearly')) || 0;
+                        el.textContent = y > 0 ? '/ year (≈ KES ' + Math.round(y / 12).toLocaleString('en-US') + '/mo billed annually)' : '/ year';
                     }
                 });
             } else {

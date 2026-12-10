@@ -267,6 +267,7 @@ $rates = $rStmt->fetchAll(PDO::FETCH_ASSOC);
     </div>
 </div>
 
+<?php include_once("inc/footer.php"); ?>
 <script>
 function openZoneModal() {
     $('#zone_id').val('0');
@@ -332,7 +333,10 @@ $(document).ready(function() {
             } else {
                 alert(res.message);
             }
-        }, 'json');
+        }, 'json').fail(function() {
+            btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i>Save Delivery Zone');
+            if (window.AppAlert) { AppAlert.error('Could not reach the logistics server. Please try again.', 'Network Error'); }
+        });
     });
 
     // Rate Form Submit
@@ -355,9 +359,10 @@ $(document).ready(function() {
             } else {
                 alert(res.message);
             }
-        }, 'json');
+        }, 'json').fail(function() {
+            btn.prop('disabled', false).html('<i class="ti ti-check me-1"></i>Save Tariff Rate');
+            if (window.AppAlert) { AppAlert.error('Could not reach the logistics server. Please try again.', 'Network Error'); }
+        });
     });
 });
 </script>
-
-<?php include_once("inc/footer.php"); ?>

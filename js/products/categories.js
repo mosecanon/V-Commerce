@@ -535,26 +535,9 @@ class CategoriesManager {
     }
 
     showToast(type, message) {
-        $('.toast-container').remove();
-        const bg   = type === 'success' ? 'bg-success' : type === 'warning' ? 'bg-warning' : 'bg-danger';
-        const icon = type === 'success' ? 'check-circle' : type === 'warning' ? 'alert-triangle' : 'alert-circle';
-
-        const toast = $(`
-            <div class="toast align-items-center text-white ${bg} border-0" role="alert">
-                <div class="d-flex">
-                    <div class="toast-body"><i class="feather-${icon} me-2"></i> ${this.escapeHtml(message)}</div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                </div>
-            </div>
-        `);
-        const container = $('<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9999;"></div>');
-        container.append(toast);
-        $('body').append(container);
-
-        new bootstrap.Toast(toast[0], { delay: type === 'success' ? 3000 : 5000 }).show();
-        toast.on('hidden.bs.toast', function () {
-            $(this).closest('.toast-container').remove();
-        });
+        if (!message) return;
+        if (window.__vcShowToast) return window.__vcShowToast(message, type);
+        if (window.AppAlert && window.AppAlert[type]) return window.AppAlert[type](message);
     }
 }
 

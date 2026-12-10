@@ -117,9 +117,10 @@
         // Modal events
         const createModal = document.getElementById('createInvoiceModal');
         createModal.addEventListener('hidden.bs.modal', function() {
-            if (confirm('Do you want to save this invoice as a draft?')) {
+            window.AppConfirm('Do you want to save this invoice as a draft?').then(function (ok) { if (ok) {
                 saveDraftToStorage();
             }
+            });
         });
 
         createModal.addEventListener('shown.bs.modal', function() {

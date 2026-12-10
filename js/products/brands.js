@@ -431,9 +431,7 @@ function bulkUpdateStatus(status) {
     const ids = Array.from(selectedBrands);
     const statusText = status === 1 ? 'activate' : 'deactivate';
     
-    if (!confirm(`Are you sure you want to ${statusText} ${ids.length} brand(s)?`)) {
-        return;
-    }
+    return window.AppConfirm(`Are you sure you want to ${statusText} ${ids.length} brand(s)?`).then(function (ok) { if (!ok) return;
     
     showLoading();
     
@@ -458,6 +456,7 @@ function bulkUpdateStatus(status) {
             hideLoading();
             showToast('Network error', 'error');
         }
+    });
     });
 }
 

@@ -134,7 +134,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 	<link rel="stylesheet" href="<?= $base_url ?>assets/plugins/quill/quill.snow.css">
-    <link rel="stylesheet" href="<?= $base_url ?>assets/css/dark-mode.css">
+    <link rel="stylesheet" href="<?= $base_url ?>assets/css/dark-mode.css?v=20261208-darkfix1">
 		<!-- Mobile CSS-->
 		<link rel="stylesheet" href="<?= $base_url ?>assets/plugins/intltelinput/css/intlTelInput.css">
     	<link rel="stylesheet" href="<?= $base_url ?>assets/plugins/intltelinput/css/demo.css">
@@ -222,6 +222,27 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
             width: auto !important;
             max-width: 175px !important;
             object-fit: contain !important;
+            display: block !important;
+        }
+
+        /* Exactly ONE sidebar logo in every mode/state:
+           light -> colour logo, dark -> white logo, collapsed mini -> small logo.
+           (Previously both colour + white logos could render side-by-side.) */
+        .sidebar .sidebar-logo .logo-white,
+        .sidebar .sidebar-logo .logo-small {
+            display: none !important;
+        }
+        [data-theme="dark"] .sidebar .sidebar-logo .logo-normal {
+            display: none !important;
+        }
+        [data-theme="dark"] .sidebar .sidebar-logo .logo-white {
+            display: flex !important;
+        }
+        body.mini-sidebar:not(.expand-menu) .sidebar .sidebar-logo .logo-normal,
+        body.mini-sidebar:not(.expand-menu) .sidebar .sidebar-logo .logo-white {
+            display: none !important;
+        }
+        body.mini-sidebar:not(.expand-menu) .sidebar .sidebar-logo .logo-small {
             display: block !important;
         }
 
@@ -1069,8 +1090,8 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 	<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />-->
     <script src="<?= $base_url ?>assets/js/theme-script.js"></script>
     <script src="<?= $base_url ?>assets/plugins/sweetalert/sweetalert2.all.min.js"></script>
-    <!-- Modern alert system: styles every Swal dialog + upgrades legacy alert() calls -->
-    <script src="<?= $base_url ?>assets/js/modern-alerts.js"></script>
+    <!-- Modern alert system (single source for every popup): styles every Swal dialog, routes alert()/showToast()/toastr()/inline confirm() through the modern design -->
+    <script src="<?= $base_url ?>assets/js/modern-alerts.js?v=20261209"></script>
 	
 
 
@@ -1100,20 +1121,8 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 			<div class="header">
 				<div class="main-header">
 	
-					<!-- Logo -->
-					<div class="header-left active">
-					<a href="<?= url('/dashboard') ?>" class="logo logo-normal">
-						<img src="<?= $base_url ?>images/v-commerce-new-logo.webp" alt="<?= $site_name ?>" loading="lazy">
-					</a>
-					<a href="<?= url('/dashboard') ?>" class="logo logo-white">
-						<img src="<?= $base_url ?>images/v-commerce-white-logo.webp" alt="<?= $site_name ?>" loading="lazy">
-					</a>
-					<a href="<?= url('/dashboard') ?>" class="logo-small">
-						<img src="<?= $base_url ?>images/v-commerce-new-logo.webp" alt="<?= $site_name ?>" loading="lazy">
-					</a>
-				</div>
-					<!-- /Logo -->
-	
+					<!-- Logo removed from header: the single brand logo lives in the sidebar -->
+
 					<a id="mobile_btn" class="mobile_btn" href="#sidebar" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation menu">
 						<span class="bar-icon">
 							<span></span>
@@ -1555,6 +1564,24 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 								'allowed' => hasPermission('read_subscription') || hasPermission('manage_subscription') || hasPermission('all_settings'),
 							],
 							[
+								'title' => 'Support Centre & FAQs',
+								'category' => 'Help & Payments',
+								'url' => url('support'),
+								'icon' => 'ti ti-life-buoy',
+								'badge' => 'Help',
+								'tags' => ['support', 'help', 'faqs', 'contact support', 'guide', 'how to'],
+								'allowed' => true,
+							],
+							[
+								'title' => 'M-Pesa Connect',
+								'category' => 'Help & Payments',
+								'url' => url('mpesa-setup'),
+								'icon' => 'ti ti-device-mobile',
+								'badge' => 'Payments',
+								'tags' => ['mpesa', 'm-pesa', 'daraja', 'paybill', 'till', 'stk push', 'lipana mpesa'],
+								'allowed' => hasPermission('read_mpesa_setup') || hasPermission('edit_mpesa_setup'),
+							],
+							[
 								'title' => 'My Profile',
 								'category' => 'Profile',
 								'url' => url('profile'),
@@ -1702,6 +1729,25 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
                                 $eStmt = $pdo->prepare("SELECT COUNT(*) FROM email_messages WHERE tenant_id = ? AND user_id = ? AND folder = 'inbox' AND is_read = 0");
                                 $eStmt->execute([$tenant_id, $user_id]);
                                 $unreadEmailsCount = (int)$eStmt->fetchColumn();
+                            } catch (Exception $e) {}
+
+                            // Unread support-chat replies (persist across logins)
+                            $supportUnreadCount = 0;
+                            try {
+                                $isSupportActor = function_exists('isSuperAdmin') && isSuperAdmin();
+                                if ($isSupportActor) {
+                                    if ($tenant_id > 0) {
+                                        $sStmt = $pdo->prepare("SELECT COUNT(*) FROM support_messages WHERE tenant_id = ? AND sender_type = 'user' AND is_read_by_support = 0");
+                                        $sStmt->execute([$tenant_id]);
+                                    } else {
+                                        $sStmt = $pdo->prepare("SELECT COUNT(*) FROM support_messages WHERE sender_type = 'user' AND is_read_by_support = 0");
+                                        $sStmt->execute();
+                                    }
+                                } elseif ($tenant_id > 0) {
+                                    $sStmt = $pdo->prepare("SELECT COUNT(*) FROM support_messages WHERE tenant_id = ? AND sender_type = 'support' AND is_read_by_user = 0");
+                                    $sStmt->execute([$tenant_id]);
+                                }
+                                if (isset($sStmt)) $supportUnreadCount = (int)$sStmt->fetchColumn();
                             } catch (Exception $e) {}
                             ?>
 
@@ -1923,6 +1969,27 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 								<span class="badge rounded-pill bg-danger <?= ($unreadEmailsCount > 0) ? '' : 'd-none' ?>" id="navTopEmailBadge" style="position: absolute; top: 6px; right: 6px; font-size: 10px; padding: 2px 5px;"><?= $unreadEmailsCount ?></span>
 							</a>
 						</li>
+						<!-- Support chat (unread replies badge + recent conversations) -->
+						<li class="nav-item dropdown nav-item-box">
+							<a href="javascript:void(0);" class="dropdown-toggle nav-link position-relative" data-bs-toggle="dropdown" title="Support Messages" id="navSupportToggle">
+								<i class="ti ti-brand-hipchat"></i>
+								<span class="badge rounded-pill bg-danger position-absolute <?= ($supportUnreadCount > 0) ? '' : 'd-none' ?>" id="navSupportBadge" style="top: 8px; right: 8px; font-size: 10px; padding: 3px 6px;"><?= $supportUnreadCount ?></span>
+							</a>
+							<div class="dropdown-menu dropdown-menu-end notifications p-0 shadow-lg border-0" style="min-width: 340px;">
+								<div class="topnav-dropdown-header p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+									<h6 class="notification-title mb-0 fw-bold"><i class="ti ti-life-buoy me-1 text-primary"></i> Support Messages</h6>
+									<span class="badge bg-danger rounded-pill d-none" id="navSupportBadgeHeader">0 new</span>
+								</div>
+								<div class="noti-content" style="max-height: 320px; overflow-y: auto;">
+									<ul class="notification-list list-unstyled mb-0" id="supportChatList">
+										<li class="p-3 text-center text-muted small">Loading conversations…</li>
+									</ul>
+								</div>
+								<div class="topnav-dropdown-footer p-2 text-center border-top">
+									<a href="<?= url('support') ?>" class="btn btn-sm btn-primary w-100">Open Support Centre</a>
+								</div>
+							</div>
+						</li>
 						<!-- Notifications -->
 						<li class="nav-item dropdown nav-item-box">
 							<a href="javascript:void(0);" class="dropdown-toggle nav-link position-relative" data-bs-toggle="dropdown">
@@ -2020,6 +2087,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 								</div>
 								<a class="dropdown-item" href="<?= url('profile') ?>"><i class="fa fa-user-circle me-2"></i>My Profile</a>
 								<a class="dropdown-item" href="<?= url('company-profile') ?>"><i class="fa fa-cogs me-2"></i>Settings</a>
+								<a class="dropdown-item" href="<?= url('dashboard') ?>?tour=1"><i class="fa fa-compass me-2"></i>Replay Product Tour</a>
 								<?php if (!empty($userWorkspaces) && count($userWorkspaces) > 1): ?>
 									<hr class="my-2">
 									<div class="dropdown-header text-uppercase small text-muted px-3 py-1">Switch Company</div>
@@ -2779,6 +2847,17 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 								</ul>
 							</li>
 							<?php endif; ?>
+
+							<!-- ================= HELP & PAYMENTS ================= -->
+							<li class="submenu-open">
+								<h6 class="submenu-hdr">Help &amp; Payments</h6>
+								<ul>
+									<li><a href="<?= url('support') ?>" class="<?= (basename($_SERVER['PHP_SELF']) == 'support.php') ? 'active' : '' ?>"><i class="ti ti-life-buoy fs-16 me-2"></i><span>Support Centre &amp; FAQs</span></a></li>
+									<?php if (hasPermission('read_mpesa_setup') || hasPermission('edit_mpesa_setup')): ?>
+									<li><a href="<?= url('mpesa-setup') ?>" class="<?= (basename($_SERVER['PHP_SELF']) == 'mpesa-setup.php') ? 'active' : '' ?>"><i class="ti ti-device-mobile fs-16 me-2"></i><span>M-Pesa Connect</span></a></li>
+									<?php endif; ?>
+								</ul>
+							</li>
 						</ul>
 					</div>
 				</div>
@@ -3427,7 +3506,87 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 					}
 					setInterval(checkUnreadEmails, 60000);
 				})();
+
+				// Global Support Chat Poller — badge + dropdown + toast on new replies.
+				// Unread state is server-side (per-message read flags), so it survives
+				// logout/login: returning users immediately see pending replies.
+				(function() {
+					var API = 'ajax/support_chat.php';
+					var lastUnread = null;
+					var firstLoad = true;
+
+					function esc(s) {
+						var d = document.createElement('div');
+						d.textContent = s == null ? '' : String(s);
+						return d.innerHTML;
+					}
+					function showSupportReplyToast(ticket) {
+						var wrap = document.createElement('div');
+						wrap.className = 'position-fixed shadow-lg rounded-3 p-3 bg-white border-start border-primary border-4';
+						wrap.style.cssText = 'right:18px;bottom:18px;z-index:99999;max-width:340px;cursor:pointer;background:#fff;color:#1e293b';
+						wrap.innerHTML = '<div class="d-flex align-items-center gap-2"><i class="ti ti-brand-hipchat text-primary fs-18"></i><strong class="small">New support reply</strong></div>'
+							+ '<div class="small mt-1 text-truncate">' + esc(ticket.subject || 'Support conversation') + '</div>'
+							+ '<div class="small text-muted text-truncate">' + esc(ticket.last_message || '') + '</div>';
+						wrap.addEventListener('click', function() {
+							window.location.href = '<?= $base_url ?>support#ticket-' + ticket.id;
+						});
+                        document.body.appendChild(wrap);
+						setTimeout(function() { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 9000);
+					}
+					function renderDropdown(tickets) {
+						var list = document.getElementById('supportChatList');
+						if (!list) return;
+						if (!tickets || !tickets.length) {
+							list.innerHTML = '<li class="p-3 text-center text-muted small">No unread support replies</li>';
+							return;
+						}
+						list.innerHTML = tickets.map(function(t) {
+							return '<li class="notification-message border-bottom p-2 px-3">'
+								+ '<a href="<?= $base_url ?>support#ticket-' + t.id + '" class="text-decoration-none text-dark d-block">'
+								+ '<div class="d-flex align-items-center gap-2"><strong class="small text-truncate flex-grow-1">' + esc(t.subject || 'Support') + '</strong>'
+								+ '<span class="badge bg-danger rounded-pill">' + esc(t.unread_count) + '</span></div>'
+								+ '<div class="small text-muted text-truncate">' + esc(t.last_message || '') + '</div>'
+								+ '<div class="small text-muted" style="font-size:10px">' + esc(t.last_at || '') + '</div>'
+								+ '</a></li>';
+						}).join('');
+					}
+					function checkSupport() {
+						fetch(API + '?action=unread_count')
+							.then(function(r) { return r.json(); })
+							.then(function(res) {
+								if (!res || !res.success) return;
+								var unread = parseInt(res.unread, 10) || 0;
+								var badge = document.getElementById('navSupportBadge');
+								var headerBadge = document.getElementById('navSupportBadgeHeader');
+								if (badge) {
+									badge.textContent = unread;
+									badge.classList.toggle('d-none', unread <= 0);
+								}
+								if (headerBadge) {
+									headerBadge.textContent = unread + ' new';
+									headerBadge.classList.toggle('d-none', unread <= 0);
+								}
+								renderDropdown(res.tickets || []);
+								if (!firstLoad && lastUnread !== null && unread > lastUnread && res.tickets && res.tickets.length) {
+									showSupportReplyToast(res.tickets[0]);
+								}
+								// On the support page itself the thread fetch marks messages
+								// read server-side, so this count settles on the next poll.
+								if (window.location.pathname.indexOf('support') !== -1) {
+									// keep badge accurate without toast spam on the chat page
+									lastUnread = unread;
+								} else {
+									lastUnread = unread;
+								}
+								firstLoad = false;
+							}).catch(function() {});
+					}
+					window.VC_SUPPORT_REFRESH = checkSupport;
+					checkSupport();
+					setInterval(checkSupport, 15000);
+				})();
 				</script>
+				<?php include_once __DIR__ . '/product-tour.php'; ?>
 				<?php include_once __DIR__ . '/upgrade_modal.php'; ?>
 			
 		

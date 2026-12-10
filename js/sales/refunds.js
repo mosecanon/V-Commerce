@@ -417,7 +417,7 @@ function rejectRefund(id) {
 
 // 🔹 Undo refund decision
 function undoRefund(id) {
-    if (!confirm("Undo approval/rejection and set this refund back to pending?")) return;
+    return window.AppConfirm("Undo approval/rejection and set this refund back to pending?").then(function (ok) { if (!ok) return;
 
     fetch("api/sales/update_refund_status.php", {
         method: "POST",
@@ -434,6 +434,7 @@ function undoRefund(id) {
             }
         })
         .catch(err => showToast("Error: " + err, 'error'));
+    });
 }
 
 // 🔹 Complete refund (Manual)
@@ -445,9 +446,7 @@ function completeRefund(id) {
 
 // 🔹 Process Paystack Refund (Automatic)
 function processPaystackRefund(id, method) {
-    if (!confirm(`Process this refund automatically via Paystack?\n\nMethod: ${method.toUpperCase()}\n\nThis will:\n1. Call Paystack API to process the refund\n2. Update payment and order status\n3. Mark refund as completed\n\nContinue?`)) {
-        return;
-    }
+    return window.AppConfirm(`Process this refund automatically via Paystack?\n\nMethod: ${method.toUpperCase()}\n\nThis will:\n1. Call Paystack API to process the refund\n2. Update payment and order status\n3. Mark refund as completed\n\nContinue?`).then(function (ok) { if (!ok) return;
 
     const password = prompt("Enter your password to authorize Paystack refund:");
     if (!password) return;
@@ -478,6 +477,7 @@ function processPaystackRefund(id, method) {
             console.error('Paystack refund error:', err);
             showToast("Error processing Paystack refund: " + err, 'error');
         });
+    });
 }
 
 // 🔹 Generic status updater

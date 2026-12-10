@@ -602,6 +602,11 @@ $csrf = $_SESSION['csrf_token'];
             }
         }
 
+        // Account suspended notice (redirected here by the tenant suspension guard)
+        if (new URLSearchParams(window.location.search).get('suspended') === '1') {
+            $("#loginMessage").html('This business account has been suspended by V-Commerce administration. All users have been logged out until the suspension is lifted. Please contact support@veenafrica.com for assistance.').addClass('show error');
+        }
+
         $("#loginForm").submit(function(e){
             e.preventDefault();
 

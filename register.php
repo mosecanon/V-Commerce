@@ -82,6 +82,16 @@ try {
         if (empty($company_name)) throw new Exception('Business name is required.');
 
         $industry = trim($_POST['industry'] ?? '');
+        // Industry "Other": the business tells us, in their own words, what it does.
+        if ($industry === 'other') {
+            $industryCustom = trim((string)($_POST['industry_other'] ?? ''));
+            if ($industryCustom === '') {
+                throw new Exception('Please tell us what your business does (under Industry → Other), or choose a category from the list.');
+            }
+            $industry = mb_substr($industryCustom, 0, 255);
+        } else {
+            $industry = mb_substr($industry, 0, 255);
+        }
         $phone    = trim($_POST['company_phone'] ?? '');
         $email    = trim($_POST['company_email'] ?? '');
         $address  = trim($_POST['company_address'] ?? '');

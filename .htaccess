@@ -114,7 +114,7 @@ FileETag None
 </IfModule>
 
 # Block access to hidden files (.env, .git) and sensitive file types
-<FilesMatch "(?i)\.(sql|log|env|bak|conf|ini|sh|bat)$">
+<FilesMatch "(?i)\.(sql|log|env|bak|conf|ini|sh|bat|key)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -135,7 +135,7 @@ FileETag None
 </IfModule>
 
 # Block access to hidden files (.env, .git) and sensitive file types
-<FilesMatch "(?i)\.(sql|log|env|bak|conf|ini|sh|bat)$">
+<FilesMatch "(?i)\.(sql|log|env|bak|conf|ini|sh|bat|key)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -150,5 +150,17 @@ FileETag None
 # ----------------------------------------------------------------------
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
+
+# Clean M-Pesa webhook URL (no .php extension) -> real endpoint file
+RewriteRule ^api/mpesa-callback$ api/payments/mpesa-callback.php [QSA,L]
+
+# Clean Super-Admin URLs (no .php): /super-admin/tenants -> super-admin/tenants.php
+RewriteRule ^super-admin/([a-z0-9-]+)/?$ super-admin/$1.php [QSA,L]
+RewriteRule ^super-admin/?$ super-admin/index.php [QSA,L]
+
+# Let Apache serve real files/directories directly (AJAX endpoints, CSS, images...)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
 
 RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]

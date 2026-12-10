@@ -404,7 +404,7 @@ $(document).ready(function() {
 });
 
 function deactivateUser(userId) {
-    if (confirm('Are you sure you want to deactivate this user?')) {
+    window.AppConfirm('Are you sure you want to deactivate this user?').then(function (ok) { if (ok) {
         $.ajax({
             url: 'api/users/delete.php', // This now deactivates
             type: 'POST',
@@ -423,10 +423,11 @@ function deactivateUser(userId) {
             }
         });
     }
+    });
 }
 
 function activateUser(userId) {
-    if (confirm('Are you sure you want to activate this user?')) {
+    window.AppConfirm('Are you sure you want to activate this user?').then(function (ok) { if (ok) {
         $.ajax({
             url: 'api/users/activate.php',
             type: 'POST',
@@ -444,6 +445,7 @@ function activateUser(userId) {
             }
         });
     }
+    });
 }
 
 // Update event handlers
@@ -485,26 +487,8 @@ function escapeHtml(text) {
     return text.replace(/[&<>"']/g, function(m) { return map[m]; });
 }
 
+// Modern notifications: delegate to the central system (assets/js/modern-alerts.js)
 function showNotification(message, type = 'info') {
-    // Create notification element
-    var notification = $(`
-        <div class="toast align-items-center text-bg-${type} border-0 position-fixed" style="top: 20px; right: 20px; z-index: 9999;">
-            <div class="d-flex">
-                <div class="toast-body">
-                    <i class="ti ${type === 'success' ? 'ti-circle-check' : type === 'danger' ? 'ti-alert-circle' : 'ti-info-circle'} me-2"></i>
-                    ${message}
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-            </div>
-        </div>
-    `);
-    
-    $('body').append(notification);
-    var toast = new bootstrap.Toast(notification[0]);
-    toast.show();
-    
-    // Remove after 3 seconds
-    notification.on('hidden.bs.toast', function() {
-        $(this).remove();
-    });
+    if (window.__vcShowToast) return window.__vcShowToast(message, type);
+    if (window.console) console.log(message);
 }

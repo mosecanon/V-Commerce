@@ -37,8 +37,12 @@ foreach ($public_routes as $route) {
     }
 }
 
+// Super-Admin pages enforce their own isSuperAdmin() guard — exempt them
+// from the tenant-session redirect (also prevents a /super-admin/login loop).
+$is_superadmin_area = ($url === 'super-admin' || strpos($url, 'super-admin/') === 0 || strpos($url, 'admin-panel') === 0);
+
 // Redirect to login if not authenticated and not on public route
-if (!$is_public) {
+if (!$is_public && !$is_superadmin_area) {
     if (!isset($_SESSION['uid']) || empty($_SESSION['uid']) || empty($_SESSION['tenant_id'])) {
         header('Location: login');
         exit();

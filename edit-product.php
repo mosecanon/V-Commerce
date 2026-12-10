@@ -562,11 +562,12 @@ $(document).ready(function(){
           // Check if barcode was regenerated
           if(typeof msg === 'string' && msg.includes('Generated new barcode')) {
             setTimeout(() => {
-              if(confirm("A new barcode was generated. Do you want to view the updated product details?")) {
+              window.AppConfirm("A new barcode was generated. Do you want to view the updated product details?").then(function (ok) { if (ok) {
                 window.location.href = res.redirect || "<?= url('products') ?>";
               } else {
                 window.location.href = "<?= url('products') ?>";
               }
+              });
             }, 1000);
           } else {
             setTimeout(() => {

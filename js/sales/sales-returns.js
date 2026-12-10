@@ -432,9 +432,7 @@ $(document).ready(function() {
         const ids = Array.from(selectedReturns);
         const action = status === 'approved' ? 'approve' : 'reject';
         
-        if (!confirm(`Are you sure you want to ${action} ${ids.length} return(s)?`)) {
-            return;
-        }
+        if (!(await window.AppConfirm(`Are you sure you want to ${action} ${ids.length} return(s)?`))) return;
         
         try {
             showLoading();
@@ -706,7 +704,7 @@ function rejectReturn(id) {
 }
 
 function undoReturn(id) {
-    if (!confirm("Undo approval/rejection and set this return back to pending?")) return;
+    return window.AppConfirm("Undo approval/rejection and set this return back to pending?").then(function (ok) { if (!ok) return;
 
     fetch("api/sales/update_return_status.php", {
         method: "POST",
@@ -719,6 +717,7 @@ function undoReturn(id) {
             else showToast(d.message, 'error');
         })
         .catch(err => showToast("Error: " + err, 'error'));
+    });
 }
 
 // 🔹 Restock (requires password)

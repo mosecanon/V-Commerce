@@ -87,13 +87,43 @@ class Router {
             }
         }
 
-        // Direct file fallback if .php file exists in root
-        $directFile = trim($url, '/');
-        if (!empty($directFile) && preg_match('/^[a-zA-Z0-9_\-]+$/', $directFile) && file_exists($directFile . '.php')) {
-            $_SERVER['PHP_SELF'] = '/' . $directFile . '.php';
-            $_SERVER['SCRIPT_NAME'] = '/' . $directFile . '.php';
-            require $directFile . '.php';
-            return;
+        // Direct file fallback: serve by path when a matching file exists.
+        // This makes the app robust when Apache's "-f" rewrite condition does
+        // not short-circuit real files (e.g. /pos/ajax/*.php or /pos/assets/*),
+        // which would otherwise be rewritten here and 404.
+        $directFile = trim(urldecode((string)$url), '/');
+        if ($directFile !== '' && strpos($directFile, '..') === false) {
+            $appRoot = realpath(__DIR__ . '/..');
+            $candidate = $directFile;
+            $realCandidate = $appRoot ? realpath($appRoot . '/' . $candidate) : false;
+
+            // Static assets (css/js/images/fonts): serve the real file.
+            if ($realCandidate && is_file($realCandidate) && $appRoot && strpos($realCandidate, $appRoot) === 0) {
+                $ext = strtolower(pathinfo($realCandidate, PATHINFO_EXTENSION));
+                $staticExts = ['css' => 'text/css; charset=utf-8', 'js' => 'application/javascript; charset=utf-8', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif', 'svg' => 'image/svg+xml', 'webp' => 'image/webp', 'ico' => 'image/x-icon', 'woff' => 'font/woff', 'woff2' => 'font/woff2', 'ttf' => 'font/ttf', 'eot' => 'application/vnd.ms-fontobject', 'map' => 'application/json', 'txt' => 'text/plain; charset=utf-8'];
+                if (isset($staticExts[$ext])) {
+                    if (!headers_sent()) {
+                        header('Content-Type: ' . $staticExts[$ext]);
+                        header('Content-Length: ' . filesize($realCandidate));
+                    }
+                    readfile($realCandidate);
+                    return;
+                }
+            }
+
+            // PHP files by exact path (e.g. ajax/support_chat.php) or extension-less (fleet-management -> fleet-management.php).
+            $phpCandidates = [];
+            if (strtolower(substr($candidate, -4)) === '.php') $phpCandidates[] = $candidate;
+            $phpCandidates[] = $candidate . '.php';
+            foreach ($phpCandidates as $phpFile) {
+                $realPhp = $appRoot ? realpath($appRoot . '/' . $phpFile) : false;
+                if ($realPhp && is_file($realPhp) && $appRoot && strpos($realPhp, $appRoot) === 0) {
+                    $_SERVER['PHP_SELF'] = '/' . str_replace('\\', '/', substr($realPhp, strlen($appRoot) + 1));
+                    $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'];
+                    require $realPhp;
+                    return;
+                }
+            }
         }
 
         http_response_code(404);
@@ -335,6 +365,15 @@ $router->get('/hr-salaries', 'hr-salaries.php');
 $router->get('/hr-leaves', 'hr-leaves.php');
 $router->get('/hr-timesheets', 'hr-timesheets.php');
 
+// ===== V-COMMERCE: Support Centre & M-Pesa Connect =====
+$router->any('/support', 'support.php');
+$router->any('/support.php', 'support.php');
+$router->any('/help', 'support.php');
+$router->any('/mpesa-connect', 'mpesa-setup.php');
+$router->any('/mpesa-setup', 'mpesa-setup.php');
+$router->any('/mpesa-setup.php', 'mpesa-setup.php');
+$router->any('/api/mpesa-callback', 'api/payments/mpesa-callback.php');
+
 // ===== V-COMMERCE: Communications =====
 $router->get('/email-box', 'email-box.php');
 $router->get('/team-chat', 'team-chat.php');
@@ -349,6 +388,8 @@ $router->any('/super-admin/sender-ids', 'super-admin/sender-ids.php');
 $router->any('/super-admin/sms-management', 'super-admin/sms-management.php');
 $router->any('/super-admin/troubleshoot', 'super-admin/troubleshoot.php');
 $router->any('/super-admin/activity-logs', 'super-admin/activity-logs.php');
+$router->any('/super-admin/messages', 'super-admin/messages.php');
+$router->any('/super-admin/support', 'super-admin/support.php');
 $router->any('/admin-panel', 'super-admin/index.php');
 
 // ===== V-COMMERCE: Settings =====
