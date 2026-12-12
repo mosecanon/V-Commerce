@@ -4,7 +4,7 @@ require_once "inc/config.php";
 require_once "inc/functions.php";
 require_once "inc/security.php";
 
-$autoloadPath = __DIR__ . "/../vendor/autoload.php";
+$autoloadPath = __DIR__ . "/vendor/autoload.php";
 if (file_exists($autoloadPath)) {
     require_once $autoloadPath;
 }

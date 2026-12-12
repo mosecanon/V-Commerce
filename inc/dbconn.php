@@ -29,16 +29,27 @@ if (file_exists(__DIR__ . '/env.php')) {
     }
 }
 
+// Never print PHP warnings/notices into responses on the live site: they
+// corrupt JSON APIs (login failed with a generic "Something went wrong"
+// because open_basedir warnings were prepended to the JSON body).
+$__host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+$__isLocalHost = $__host === '' || strpos($__host, 'localhost') !== false || strpos($__host, '127.0.0.1') === 0;
+if (getenv('APP_ENV') === 'production' || !$__isLocalHost) {
+    ini_set('display_errors', '0');
+    ini_set('log_errors', '1');
+}
+unset($__host, $__isLocalHost);
+
 $db_host = getenv('DB_HOST') ?: '127.0.0.1';
 $db_port = 3306;
 if (getenv('DB_PORT')) {
     $db_port = (int)getenv('DB_PORT');
-} elseif (file_exists(__DIR__ . '/../../runtime/db_port.txt')) {
-    $db_port = (int)trim(file_get_contents(__DIR__ . '/../../runtime/db_port.txt'));
+} elseif (@file_exists(__DIR__ . '/../../runtime/db_port.txt')) {
+    $db_port = (int)trim(@file_get_contents(__DIR__ . '/../../runtime/db_port.txt'));
 } elseif (file_exists(__DIR__ . '/../runtime/db_port.txt')) {
     $db_port = (int)trim(file_get_contents(__DIR__ . '/../runtime/db_port.txt'));
-} elseif (file_exists(__DIR__ . '/../../desktop/bundle/runtime/db_port.txt')) {
-    $db_port = (int)trim(file_get_contents(__DIR__ . '/../../desktop/bundle/runtime/db_port.txt'));
+} elseif (@file_exists(__DIR__ . '/../../desktop/bundle/runtime/db_port.txt')) {
+    $db_port = (int)trim(@file_get_contents(__DIR__ . '/../../desktop/bundle/runtime/db_port.txt'));
 }
 
 $db_name = getenv('DB_NAME') ?: 'v-commerce';
