@@ -38,8 +38,10 @@ class Environment {
                         $value = $matches[2];
                     }
                     
-                    // Set environment variable
-                    putenv("$key=$value");
+                    // Set environment variable (putenv may be disabled on some hosts)
+                    if (function_exists('putenv')) {
+                        @putenv("$key=$value");
+                    }
                     $_ENV[$key] = $value;
                     $_SERVER[$key] = $value;
                 }
@@ -55,9 +57,16 @@ class Environment {
     public static function get($key, $default = null) {
         self::load();
         
-        $value = getenv($key);
-        if ($value === false) {
-            return $default;
+        // Check $_ENV/$_SERVER first (works even when putenv is disabled)
+        if (isset($_ENV[$key])) {
+            $value = $_ENV[$key];
+        } elseif (isset($_SERVER[$key])) {
+            $value = $_SERVER[$key];
+        } else {
+            $value = getenv($key);
+            if ($value === false) {
+                return $default;
+            }
         }
         
         // Convert string booleans
