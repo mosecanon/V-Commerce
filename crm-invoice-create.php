@@ -9,7 +9,73 @@ $user_id   = (int)($_SESSION['uid'] ?? 0);
 // Generate invoice number
 $inv_no = 'INV-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
 
+// Store POST data for form repopulation on error
+$postData = $_POST ?? [];
+
+// Helper function to convert technical errors to user-friendly messages
+function getUserFriendlyError($message) {
+    $message = strtolower($message);
+    
+    // Duplicate entry
+    if (strpos($message, 'duplicate entry') !== false || strpos($message, 'duplicate key') !== false) {
+        return 'This invoice number already exists. Please use a different invoice number.';
+    }
+    
+    // Foreign key constraint
+    if (strpos($message, 'foreign key constraint') !== false || strpos($message, 'cannot add or update a child row') !== false) {
+        return 'Invalid reference. Please check that the customer, product, or tax exists.';
+    }
+    
+    // Invalid datetime/date format
+    if (strpos($message, 'invalid datetime format') !== false || 
+        strpos($message, 'incorrect date value') !== false ||
+        strpos($message, 'incorrect datetime value') !== false) {
+        return 'Invalid date format. Please check the invoice date and due date fields.';
+    }
+    
+    // Data too long
+    if (strpos($message, 'data too long') !== false || strpos($message, 'value too long') !== false) {
+        return 'One of the fields contains too much text. Please shorten your input.';
+    }
+    
+    // Cannot add or update child row
+    if (strpos($message, 'cannot add or update') !== false) {
+        return 'Invalid selection. Please check that all selected items (customer, products, taxes) are valid.';
+    }
+    
+    // Out of range
+    if (strpos($message, 'out of range') !== false) {
+        return 'A number is too large. Please check quantities, prices, or amounts.';
+    }
+    
+    // Column cannot be null
+    if (strpos($message, 'cannot be null') !== false || strpos($message, 'column .* cannot be null') !== false) {
+        return 'A required field is missing. Please fill in all required fields marked with *.';
+    }
+    
+    // Integrity constraint
+    if (strpos($message, 'integrity constraint') !== false) {
+        return 'Data integrity error. Please check your input and try again.';
+    }
+    
+    // Connection/timeout
+    if (strpos($message, 'connection') !== false || strpos($message, 'timeout') !== false) {
+        return 'Database connection issue. Please try again in a moment.';
+    }
+    
+    // Generic fallback - show first sentence only, clean it up
+    $clean = preg_replace('/\s+/', ' ', $message);
+    $clean = trim($clean);
+    $clean = ucfirst($clean);
+    if (strlen($clean) > 200) {
+        $clean = substr($clean, 0, 200) . '...';
+    }
+    return 'An error occurred while saving the invoice. ' . $clean;
+}
+
 // Handle form submit BEFORE any HTML output
+$error = '';
+$success = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $invCheck = EntitlementService::canCreateInvoice($tenant_id);
@@ -146,7 +212,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     } catch (Exception $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
-        $error = $e->getMessage();
+        $error = getUserFriendlyError($e->getMessage());
     }
 }
 
@@ -201,7 +267,7 @@ try {
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label fw-bold">Invoice Number *</label>
-                  <input type="text" name="invoice_number" class="form-control" value="<?= htmlspecialchars((string)$inv_no) ?>" required>
+                  <input type="text" name="invoice_number" class="form-control" value="<?= htmlspecialchars((string)($postData['invoice_number'] ?? $inv_no)) ?>" required>
                 </div>
                 <div class="col-md-6">
                   <div class="d-flex justify-content-between align-items-center mb-1">
@@ -216,7 +282,8 @@ try {
                     <option value="<?= $c['id'] ?>"
                             data-name="<?= htmlspecialchars((string)($c['display_name'] ?? '')) ?>"
                             data-email="<?= htmlspecialchars((string)($c['email'] ?? '')) ?>"
-                            data-phone="<?= htmlspecialchars((string)($c['phone'] ?? '')) ?>">
+                            data-phone="<?= htmlspecialchars((string)($c['phone'] ?? '')) ?>"
+                            <?= ($postData['customer_id'] ?? '') == $c['id'] ? 'selected' : '' ?>>
                       <?= htmlspecialchars((string)($c['display_name'] ?? '')) ?>
                     </option>
                     <?php endforeach; ?>
@@ -225,27 +292,27 @@ try {
 
                 <div class="col-md-6">
                   <label class="form-label fw-bold">Customer Name *</label>
-                  <input type="text" name="client_name" id="inv_client_name" class="form-control" placeholder="Customer Name or Business" required>
+                  <input type="text" name="client_name" id="inv_client_name" class="form-control" placeholder="Customer Name or Business" required value="<?= htmlspecialchars((string)($postData['client_name'] ?? '')) ?>">
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Customer Email</label>
-                  <input type="email" name="client_email" id="inv_client_email" class="form-control" placeholder="customer@example.com">
+                  <input type="email" name="client_email" id="inv_client_email" class="form-control" placeholder="customer@example.com" value="<?= htmlspecialchars((string)($postData['client_email'] ?? '')) ?>">
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Customer Phone</label>
-                  <input type="text" name="client_phone" id="inv_client_phone" class="form-control" placeholder="+254 700 000 000">
+                  <input type="text" name="client_phone" id="inv_client_phone" class="form-control" placeholder="+254 700 000 000" value="<?= htmlspecialchars((string)($postData['client_phone'] ?? '')) ?>">
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Invoice Date</label>
-                  <input type="date" name="invoice_date" class="form-control" value="<?= date('Y-m-d') ?>">
+                  <input type="date" name="invoice_date" class="form-control" value="<?= htmlspecialchars((string)($postData['invoice_date'] ?? date('Y-m-d'))) ?>">
                 </div>
                 <div class="col-md-6">
                   <label class="form-label">Due Date</label>
-                  <input type="date" name="due_date" class="form-control">
+                  <input type="date" name="due_date" class="form-control" value="<?= htmlspecialchars((string)($postData['due_date'] ?? '')) ?>">
                 </div>
                 <div class="col-md-6 d-flex align-items-center pt-3">
                   <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="save_as_new_customer" value="1" id="saveInvoiceCustomerCheck">
+                    <input class="form-check-input" type="checkbox" name="save_as_new_customer" value="1" id="saveInvoiceCustomerCheck" <?= !empty($postData['save_as_new_customer']) ? 'checked' : '' ?>>
                     <label class="form-check-label small text-muted" for="saveInvoiceCustomerCheck">
                       Save entered customer as new contact
                     </label>
@@ -305,7 +372,7 @@ try {
           <div class="card">
             <div class="card-body">
               <label class="form-label fw-bold">Notes / Payment Terms</label>
-              <textarea name="notes" class="form-control" rows="3" placeholder="Payment terms, notes to customer..."></textarea>
+              <textarea name="notes" class="form-control" rows="3" placeholder="Payment terms, notes to customer..."><?= htmlspecialchars((string)($postData['notes'] ?? '')) ?></textarea>
             </div>
           </div>
         </div>
@@ -319,7 +386,7 @@ try {
             </div>
             <div class="card-body">
               <div class="form-check form-switch mb-2">
-                <input class="form-check-input" type="checkbox" name="deduct_stock" value="1" id="deductStockToggle">
+                <input class="form-check-input" type="checkbox" name="deduct_stock" value="1" id="deductStockToggle" <?= !empty($postData['deduct_stock']) ? 'checked' : '' ?>>
                 <label class="form-check-label fw-bold" for="deductStockToggle">
                   Deduct from Physical Stock
                 </label>
@@ -351,8 +418,8 @@ try {
                 ];
                 foreach ($invTemplates as $tKey => $tMeta): ?>
                 <div class="col-6">
-                  <label class="border rounded p-2 text-center d-block cursor-pointer position-relative h-100 inv-template-opt <?= $tKey === 'modern' ? 'border-primary bg-primary bg-opacity-10' : '' ?>" style="cursor:pointer;" onclick="selectInvTmpl('<?= $tKey ?>')">
-                    <input type="radio" name="template" value="<?= $tKey ?>" <?= $tKey === 'modern' ? 'checked' : '' ?> class="d-none">
+                  <label class="border rounded p-2 text-center d-block cursor-pointer position-relative h-100 inv-template-opt <?= ($postData['template'] ?? 'modern') === $tKey ? 'border-primary bg-primary bg-opacity-10' : '' ?>" style="cursor:pointer;" onclick="selectInvTmpl('<?= $tKey ?>')">
+                    <input type="radio" name="template" value="<?= $tKey ?>" <?= ($postData['template'] ?? 'modern') === $tKey ? 'checked' : '' ?> class="d-none">
                     <div class="rounded-circle mx-auto mb-1" style="width:20px;height:20px;background:<?= $tMeta[1] ?>;"></div>
                     <strong class="d-block small"><?= $tMeta[0] ?></strong>
                     <span class="text-muted" style="font-size:10px;"><?= $tMeta[2] ?></span>
