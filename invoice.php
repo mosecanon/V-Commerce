@@ -221,7 +221,7 @@ global $pdo;
 							<div class="col-md-6">
 								<div class="mb-3">
 									<label class="form-label fw-semibold">Due Date <span class="text-danger">*</span></label>
-									<input type="date" class="form-control" id="due_date" name="due_date" required>
+									<input type="date" class="form-control" id="due_date" name="due_date" required value="<?php echo date('Y-m-d', strtotime('+30 days')); ?>">
 								</div>
 								<div class="mb-3">
 									<label class="form-label fw-semibold">Payment Terms</label>

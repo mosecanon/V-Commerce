@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_POST['invoice_number'] ?? $inv_no,
             $inv_date,
             $inv_date,
-            $_POST['due_date'] ?? null,
+            !empty($_POST['due_date']) ? $_POST['due_date'] : null,
             $template,
             $currencySymbol,
             $subtotal,

@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Prepare invoice data
         $invoice_number = $_POST['invoice_number'];
         $invoice_date = $_POST['invoice_date'];
-        $due_date = $_POST['due_date'];
+        $due_date = !empty($_POST['due_date']) ? $_POST['due_date'] : null;
         $payment_terms = $_POST['payment_terms'] ?? 'net_30';
         $subtotal = floatval($_POST['subtotal']);
         $tax_amount = floatval($_POST['tax_amount']);

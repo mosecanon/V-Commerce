@@ -273,7 +273,7 @@ $paged_tasks = array_slice($tasks, $offset, $per_page);
             </div>
             <div class="col-md-6">
               <label class="form-label">Due Date</label>
-              <input type="date" name="due_date" class="form-control">
+              <input type="date" name="due_date" class="form-control" value="<?php echo date('Y-m-d', strtotime('+30 days')); ?>">
             </div>
             <div class="col-12">
               <label class="form-label">Description</label>
