@@ -1833,7 +1833,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 
 						<!-- /Select Store -->
 
-						<!-- ===== QUICK ACTIONS DROPDOWN - GLOWING ===== -->
+						<!-- ===== QUICK ACTIONS DROPDOWN - COMPACT GRID ===== -->
 						<li class="nav-item dropdown top-nav-quick-actions">
 							<a href="javascript:void(0);" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Quick Actions" title="Quick Actions (Ctrl+Shift+A)">
 								<span class="quick-action-icon">
@@ -1846,177 +1846,183 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 								<span class="action-badge" id="quickActionsBadge"><?= $totalUnread > 99 ? '99+' : $totalUnread ?></span>
 								<?php endif; ?>
 							</a>
-							<div class="dropdown-menu dropdown-menu-end shadow-lg">
+							<div class="dropdown-menu dropdown-menu-end shadow-lg" style="min-width: 520px; max-width: 90vw;">
 								<!-- Header -->
-								<div class="dropdown-header">
-									<i class="ti ti-bolt text-primary"></i>
-									Quick Actions
-									<?php if ($totalUnread > 0): ?>
-									<span class="badge bg-danger rounded-pill ms-auto"><?= $totalUnread > 99 ? '99+' : $totalUnread ?></span>
+								<div class="dropdown-header d-flex align-items-center justify-content-between px-3 py-2">
+									<i class="ti ti-bolt text-primary me-2"></i>
+									<strong>Quick Actions</strong>
+									<?php 
+										$totalUnread = ($unreadEmailsCount ?? 0) + ($unreadAnnouncementsCount ?? 0) + ($supportUnreadCount ?? 0);
+										if ($totalUnread > 0): 
+									?>
+									<span class="badge bg-danger rounded-pill"><?= $totalUnread > 99 ? '99+' : $totalUnread ?></span>
 									<?php endif; ?>
 								</div>
 
-								<!-- Primary Actions (Most Used) -->
-								<div class="px-2 py-1">
-									<div class="text-xs text-muted text-uppercase fw-bold px-2 py-1">Primary Actions</div>
-									<?php if (hasPermission('create_sales') || hasPermission('all_sales')): ?>
-									<a href="<?= url('pos') ?>" class="dropdown-item">
-										<i class="ti ti-device-laptop"></i>
-										<span>Point of Sale (POS)</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('create_invoices') || hasPermission('read_invoices')): ?>
-									<a href="<?= url('crm-invoices/create') ?>" class="dropdown-item">
-										<i class="ti ti-file-plus"></i>
-										<span>Create Invoice</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('create_quotations') || hasPermission('read_quotations')): ?>
-									<a href="<?= url('crm-quotes/create') ?>" class="dropdown-item">
-										<i class="ti ti-file-dollar"></i>
-										<span>Create Quotation</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('create_sales') || hasPermission('all_sales')): ?>
-									<a href="<?= url('crm-invoices/create') ?>" class="dropdown-item">
-										<i class="ti ti-receipt"></i>
-										<span>Record Sale</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('create_job_cards')): ?>
-									<a href="<?= url('create-job-card') ?>" class="dropdown-item">
-										<i class="ti ti-circle-plus"></i>
-										<span>New Job Card</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('create_shipments')): ?>
-									<a href="<?= url('create-shipment') ?>" class="dropdown-item">
-										<i class="ti ti-truck"></i>
-										<span>Book Consignment</span>
-									</a>
-									<?php endif; ?>
-								</div>
+								<!-- Compact Grid Layout -->
+								<div class="p-2" style="max-height: 60vh; overflow-y: auto;">
+									<div class="row g-2">
+										<!-- Column 1: Primary Actions -->
+										<div class="col-6 col-md-4">
+											<div class="text-xs text-muted text-uppercase fw-bold px-1 py-1 mb-1">Primary</div>
+											<?php if (hasPermission('create_sales') || hasPermission('all_sales')): ?>
+											<a href="<?= url('pos') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Point of Sale">
+												<span class="icon-sm bg-primary-subtle text-primary rounded"><i class="ti ti-device-laptop fs-14"></i></span>
+												<span class="flex-fill text-truncate small">POS</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('create_invoices') || hasPermission('read_invoices')): ?>
+											<a href="<?= url('crm-invoices/create') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Create Invoice">
+												<span class="icon-sm bg-success-subtle text-success rounded"><i class="ti ti-file-plus fs-14"></i></span>
+												<span class="flex-fill text-truncate small">New Invoice</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('create_quotations') || hasPermission('read_quotations')): ?>
+											<a href="<?= url('crm-quotes/create') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Create Quotation">
+												<span class="icon-sm bg-info-subtle text-info rounded"><i class="ti ti-file-dollar fs-14"></i></span>
+												<span class="flex-fill text-truncate small">New Quote</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('create_sales') || hasPermission('all_sales')): ?>
+											<a href="<?= url('crm-invoices/create') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Record Sale">
+												<span class="icon-sm bg-warning-subtle text-warning rounded"><i class="ti ti-receipt fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Record Sale</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('create_job_cards')): ?>
+											<a href="<?= url('create-job-card') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="New Job Card">
+												<span class="icon-sm bg-purple-subtle text-purple rounded"><i class="ti ti-circle-plus fs-14"></i></span>
+												<span class="flex-fill text-truncate small">New Job</span>
+											</a>
+											<?php endif; ?>
+										</div>
 
-								<hr class="dropdown-divider">
-
-								<!-- Customers & Inventory -->
-								<div class="px-2 py-1">
-									<div class="text-xs text-muted text-uppercase fw-bold px-2 py-1">Customers &amp; Inventory</div>
-									<?php if (hasPermission('read_customers') || hasPermission('all_customers')): ?>
-									<a href="<?= url('customers') ?>" class="dropdown-item">
-										<i class="ti ti-users-group"></i>
-										<span>Customers</span>
-										<?php if (($unreadEmailsCount ?? 0) > 0): ?>
-										<span class="badge bg-primary rounded-pill ms-auto"><?= $unreadEmailsCount > 99 ? '99+' : $unreadEmailsCount ?></span>
-										<?php endif; ?>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('read_leads')): ?>
-									<a href="<?= url('leads') ?>" class="dropdown-item">
-										<i class="ti ti-speakerphone"></i>
-										<span>Leads Pipeline</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('read_products') || hasPermission('all_products')): ?>
-									<a href="<?= url('products') ?>" class="dropdown-item">
-										<i class="ti ti-box"></i>
-										<span>Products</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('read_inventory') || hasPermission('all_inventory')): ?>
-									<a href="<?= url('manage-stocks') ?>" class="dropdown-item">
-										<i class="ti ti-stack-3"></i>
-										<span>Stock Management</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('read_products') || hasPermission('all_products')): ?>
-									<a href="<?= url('low-stocks') ?>" class="dropdown-item">
-										<i class="ti ti-trending-up-2"></i>
-										<span>Low Stock Alerts</span>
-										<?php 
-											try {
-												$lowStmt = $pdo->prepare("SELECT COUNT(*) FROM product_stocks ps JOIN products p ON ps.product_id = p.id WHERE ps.tenant_id = ? AND ps.price > 0 AND (ps.opening_stock + ps.stock_in - ps.stock_out) <= COALESCE(p.reorder_level, 10)");
-												$lowStmt->execute([$tenant_id]);
-												$lowCount = (int)$lowStmt->fetchColumn();
-												if ($lowCount > 0): 
+										<!-- Column 2: Customers & Inventory -->
+										<div class="col-6 col-md-4">
+											<div class="text-xs text-muted text-uppercase fw-bold px-1 py-1 mb-1">Customers &amp; Stock</div>
+											<?php if (hasPermission('read_customers') || hasPermission('all_customers')): ?>
+											<a href="<?= url('customers') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Customers">
+												<span class="icon-sm bg-primary-subtle text-primary rounded"><i class="ti ti-users-group fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Customers</span>
+												<?php if (($unreadEmailsCount ?? 0) > 0): ?>
+												<span class="badge bg-primary rounded-pill"><?= $unreadEmailsCount > 99 ? '99+' : $unreadEmailsCount ?></span>
+												<?php endif; ?>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('read_leads')): ?>
+											<a href="<?= url('leads') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Leads Pipeline">
+												<span class="icon-sm bg-purple-subtle text-purple rounded"><i class="ti ti-speakerphone fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Leads</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('read_products') || hasPermission('all_products')): ?>
+											<a href="<?= url('products') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Products">
+												<span class="icon-sm bg-success-subtle text-success rounded"><i class="ti ti-box fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Products</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('read_inventory') || hasPermission('all_inventory')): ?>
+											<a href="<?= url('manage-stocks') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Stock Management">
+												<span class="icon-sm bg-warning-subtle text-warning rounded"><i class="ti ti-stack-3 fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Stock Mgmt</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('read_products') || hasPermission('all_products')): ?>
+											<?php 
+												$lowCount = 0;
+												try {
+													$lowStmt = $pdo->prepare("SELECT COUNT(*) FROM product_stocks ps JOIN products p ON ps.product_id = p.id WHERE ps.tenant_id = ? AND ps.price > 0 AND (ps.opening_stock + ps.stock_in - ps.stock_out) <= COALESCE(p.reorder_level, 10)");
+													$lowStmt->execute([$tenant_id]);
+													$lowCount = (int)$lowStmt->fetchColumn();
+												} catch (Exception $e) {}
 											?>
-											<span class="badge bg-warning text-dark rounded-pill ms-auto"><?= $lowCount > 99 ? '99+' : $lowCount ?></span>
-											<?php endif; 
-											} catch (Exception $e) {} 
-										?>
-									</a>
-									<?php endif; ?>
+											<a href="<?= url('low-stocks') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Low Stock Alerts">
+												<span class="icon-sm bg-danger-subtle text-danger rounded"><i class="ti ti-trending-up-2 fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Low Stock</span>
+												<?php if ($lowCount > 0): ?>
+												<span class="badge bg-danger rounded-pill"><?= $lowCount > 99 ? '99+' : $lowCount ?></span>
+												<?php endif; ?>
+											</a>
+											<?php endif; ?>
+										</div>
+
+										<!-- Column 3: Finance & Reports -->
+										<div class="col-6 col-md-4">
+											<div class="text-xs text-muted text-uppercase fw-bold px-1 py-1 mb-1">Finance &amp; Reports</div>
+											<?php if (hasPermission('read_invoices')): ?>
+											<a href="<?= url('crm-invoices') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Client Invoices">
+												<span class="icon-sm bg-primary-subtle text-primary rounded"><i class="ti ti-receipt fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Invoices</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('read_quotations')): ?>
+											<a href="<?= url('crm-quotes') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Quotations">
+												<span class="icon-sm bg-info-subtle text-info rounded"><i class="ti ti-file-dollar fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Quotes</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('read_sales') || hasPermission('all_sales')): ?>
+											<a href="<?= url('sales-report') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Sales Report">
+												<span class="icon-sm bg-success-subtle text-success rounded"><i class="ti ti-chart-bar fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Sales Report</span>
+											</a>
+											<?php endif; ?>
+											<?php if (hasPermission('read_expenditures') || hasPermission('read_accounting')): ?>
+											<a href="<?= url('expenditures') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Expenditures">
+												<span class="icon-sm bg-warning-subtle text-warning rounded"><i class="ti ti-cash-off fs-14"></i></span>
+												<span class="flex-fill text-truncate small">Expenses</span>
+											</a>
+											<?php endif; ?>
+										</div>
+									</div>
 								</div>
 
-								<hr class="dropdown-divider">
+								<div class="dropdown-divider my-2"></div>
 
-								<!-- Finance & Reports -->
-								<div class="px-2 py-1">
-									<div class="text-xs text-muted text-uppercase fw-bold px-2 py-1">Finance &amp; Reports</div>
-									<?php if (hasPermission('read_invoices')): ?>
-									<a href="<?= url('crm-invoices') ?>" class="dropdown-item">
-										<i class="ti ti-receipt"></i>
-										<span>Client Invoices</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('read_quotations')): ?>
-									<a href="<?= url('crm-quotes') ?>" class="dropdown-item">
-										<i class="ti ti-file-dollar"></i>
-										<span>Quotations</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('read_sales') || hasPermission('all_sales')): ?>
-									<a href="<?= url('sales-report') ?>" class="dropdown-item">
-										<i class="ti ti-chart-bar"></i>
-										<span>Sales Report</span>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('read_expenditures') || hasPermission('read_accounting')): ?>
-									<a href="<?= url('expenditures') ?>" class="dropdown-item">
-										<i class="ti ti-cash-off"></i>
-										<span>Expenditures</span>
-									</a>
-									<?php endif; ?>
-								</div>
-
-								<hr class="dropdown-divider">
-
-								<!-- Communications & Settings -->
-								<div class="px-2 py-1">
-									<div class="text-xs text-muted text-uppercase fw-bold px-2 py-1">Communications</div>
-									<?php if (hasPermission('read_email_box')): ?>
-									<a href="<?= url('email-box') ?>" class="dropdown-item">
-										<i class="ti ti-mail"></i>
-										<span>Email Box</span>
-										<?php if (($unreadEmailsCount ?? 0) > 0): ?>
-										<span class="badge bg-primary rounded-pill ms-auto"><?= $unreadEmailsCount > 99 ? '99+' : $unreadEmailsCount ?></span>
+								<!-- Column 4: Communications -->
+								<div class="row g-2 px-1">
+									<div class="col-12">
+										<div class="text-xs text-muted text-uppercase fw-bold px-1 py-1 mb-1">Communications</div>
+									</div>
+									<div class="col-6">
+										<?php if (hasPermission('read_email_box')): ?>
+										<a href="<?= url('email-box') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Email Box">
+											<span class="icon-sm bg-primary-subtle text-primary rounded"><i class="ti ti-mail fs-14"></i></span>
+											<span class="flex-fill text-truncate small">Email Box</span>
+											<?php if (($unreadEmailsCount ?? 0) > 0): ?>
+											<span class="badge bg-primary rounded-pill"><?= $unreadEmailsCount > 99 ? '99+' : $unreadEmailsCount ?></span>
+											<?php endif; ?>
+										</a>
 										<?php endif; ?>
-									</a>
-									<?php endif; ?>
-									<?php if (hasPermission('read_team_chat')): ?>
-									<a href="<?= url('team-chat') ?>" class="dropdown-item">
-										<i class="ti ti-message-circle"></i>
-										<span>Team Chat</span>
-										<?php if (($unreadAnnouncementsCount ?? 0) > 0): ?>
-										<span class="badge bg-danger rounded-pill ms-auto"><?= $unreadAnnouncementsCount > 99 ? '99+' : $unreadAnnouncementsCount ?></span>
+									</div>
+									<div class="col-6">
+										<?php if (hasPermission('read_team_chat')): ?>
+										<a href="<?= url('team-chat') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Team Chat">
+											<span class="icon-sm bg-purple-subtle text-purple rounded"><i class="ti ti-message-circle fs-14"></i></span>
+											<span class="flex-fill text-truncate small">Team Chat</span>
+											<?php if (($unreadAnnouncementsCount ?? 0) > 0): ?>
+											<span class="badge bg-danger rounded-pill"><?= $unreadAnnouncementsCount > 99 ? '99+' : $unreadAnnouncementsCount ?></span>
+											<?php endif; ?>
+										</a>
 										<?php endif; ?>
-									</a>
-									<?php endif; ?>
-									<a href="<?= url('bulk-sms') ?>" class="dropdown-item">
-										<i class="ti ti-messages"></i>
-										<span>Bulk SMS</span>
-										<span class="badge bg-success rounded-pill font-11 ms-auto">10 Free</span>
-									</a>
+									</div>
+									<div class="col-6">
+										<a href="<?= url('bulk-sms') ?>" class="dropdown-item d-flex align-items-center gap-2 py-1 px-2" title="Bulk SMS">
+											<span class="icon-sm bg-success-subtle text-success rounded"><i class="ti ti-messages fs-14"></i></span>
+											<span class="flex-fill text-truncate small">Bulk SMS</span>
+											<span class="badge bg-success rounded-pill font-11">10 Free</span>
+										</a>
+									</div>
 								</div>
 
-								<hr class="dropdown-divider">
+								<div class="dropdown-divider my-2"></div>
 
-								<!-- Global Search Shortcut -->
-								<div class="px-2 py-2 text-center">
+								<!-- Search Shortcut -->
+								<div class="px-2 py-2 text-center border-top">
 									<kbd class="d-inline-flex align-items-center gap-1 px-2 py-1 bg-light rounded" style="font-size: 11px;">
 										<img src="<?= $base_url ?>assets/img/icons/command.svg" alt="cmd" class="me-1" style="width: 12px; height: 12px;"> K
 									</kbd>
-									<span class="text-muted small ms-2">Open Global Search</span>
+									<span class="text-muted small ms-2">Ctrl+K Global Search</span>
 								</div>
 							</div>
 						</li>

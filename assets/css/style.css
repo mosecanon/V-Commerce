@@ -16763,6 +16763,227 @@ div#global-loader .whirly-loader:not(:required) {
   border-color: #30363d;
 }
 
+/* ===================================================================
+   QUICK ACTIONS GRID LAYOUT - Compact Landscape
+   =================================================================== */
+
+.top-nav-quick-actions .dropdown-menu {
+  min-width: 520px;
+  max-width: 90vw;
+  padding: 0;
+}
+
+.top-nav-quick-actions .dropdown-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #E6EAED;
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 16px 16px 0 0;
+  background: #FAFAFC;
+}
+
+.top-nav-quick-actions .dropdown-menu > .p-2 {
+  padding: 8px !important;
+}
+
+.top-nav-quick-actions .dropdown-menu .row {
+  margin: 0 -4px;
+}
+
+.top-nav-quick-actions .dropdown-menu [class*="col-"] {
+  padding: 0 4px;
+}
+
+.top-nav-quick-actions .dropdown-menu .text-xs {
+  font-size: 10px !important;
+  letter-spacing: 0.5px;
+}
+
+.top-nav-quick-actions .icon-sm {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.top-nav-quick-actions .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #212B36;
+  font-weight: 500;
+  font-size: 13px;
+  transition: all 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.top-nav-quick-actions .dropdown-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #176FB8, #0d9488);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.top-nav-quick-actions .dropdown-item:hover {
+  background: linear-gradient(90deg, rgba(23, 111, 184, 0.08) 0%, transparent 100%);
+  color: #176FB8;
+  transform: translateX(2px);
+}
+
+.top-nav-quick-actions .dropdown-item:hover::before {
+  opacity: 1;
+}
+
+.top-nav-quick-actions .dropdown-item i {
+  font-size: 13px;
+  transition: all 0.15s ease;
+}
+
+.top-nav-quick-actions .dropdown-item:hover i {
+  background: linear-gradient(135deg, #176FB8, #0d9488) !important;
+  color: white !important;
+  transform: scale(1.1) rotate(3deg);
+}
+
+.top-nav-quick-actions .dropdown-item .flex-fill {
+  min-width: 0;
+}
+
+.top-nav-quick-actions .dropdown-item .badge {
+  flex-shrink: 0;
+}
+
+.top-nav-quick-actions .dropdown-divider {
+  margin: 6px 0;
+  border-color: rgba(230, 234, 237, 0.6);
+}
+
+.top-nav-quick-actions .dropdown-header {
+  padding: 10px 12px;
+  margin: 0;
+  border-radius: 8px 8px 0 0;
+  background: #FAFAFC;
+  border-bottom: 1px solid #E6EAED;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.top-nav-quick-actions .dropdown-header strong {
+  font-size: 13px;
+  color: #092C4C;
+}
+
+.top-nav-quick-actions .dropdown-header i {
+  font-size: 14px;
+}
+
+.top-nav-quick-actions .dropdown-menu > div > .row {
+  margin: 0 -4px;
+}
+
+.top-nav-quick-actions .dropdown-menu > div > .row > [class*="col-"] {
+  padding: 0 4px;
+}
+
+.top-nav-quick-actions .dropdown-menu .text-xs {
+  font-size: 10px !important;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.top-nav-quick-actions .icon-sm {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.top-nav-quick-actions .dropdown-item {
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  gap: 7px;
+}
+
+.top-nav-quick-actions .icon-sm {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  border-radius: 5px;
+}
+
+.top-nav-quick-actions .dropdown-item .flex-fill {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.top-nav-quick-actions .dropdown-item .badge {
+  font-size: 9px;
+  padding: 2px 5px;
+}
+
+/* Dark mode for compact grid */
+[data-theme="dark"] .top-nav-quick-actions .dropdown-menu {
+  background: #161b22;
+  border: 1px solid #30363d;
+}
+
+[data-theme="dark"] .top-nav-quick-actions .dropdown-header {
+  background: #1c2330;
+  border-color: #30363d;
+  color: #e6edf3;
+}
+
+[data-theme="dark"] .top-nav-quick-actions .dropdown-item {
+  color: #e6edf3;
+}
+
+[data-theme="dark"] .top-nav-quick-actions .dropdown-item:hover {
+  background: linear-gradient(90deg, rgba(109, 179, 242, 0.15) 0%, transparent 100%);
+  color: #6db3f2;
+}
+
+[data-theme="dark"] .top-nav-quick-actions .dropdown-item i {
+  background: rgba(109, 179, 242, 0.15) !important;
+  color: #6db3f2;
+}
+
+[data-theme="dark"] .top-nav-quick-actions .dropdown-item:hover i {
+  background: linear-gradient(135deg, #6db3f2, #5eead4) !important;
+  color: #0d1117 !important;
+}
+
+[data-theme="dark"] .top-nav-quick-actions .dropdown-header {
+  background: #1c2330;
+  border-color: #30363d;
+  color: #e6edf3;
+}
+
+[data-theme="dark"] .top-nav-quick-actions .dropdown-divider {
+  border-color: #30363d;
+}
+
 /* Sidebar glow on hover for entire module sections */
 .sidebar .sidebar-menu > ul > li.submenu-open:hover .submenu-hdr {
   box-shadow: 0 6px 24px rgba(23, 111, 184, 0.2);
