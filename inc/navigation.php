@@ -1832,7 +1832,196 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						</li>
 
 						<!-- /Select Store -->
-	
+
+						<!-- ===== QUICK ACTIONS DROPDOWN - GLOWING ===== -->
+						<li class="nav-item dropdown top-nav-quick-actions">
+							<a href="javascript:void(0);" class="dropdown-toggle nav-link" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Quick Actions" title="Quick Actions (Ctrl+Shift+A)">
+								<span class="quick-action-icon">
+									<i class="ti ti-bolt fs-18"></i>
+								</span>
+								<?php 
+									$totalUnread = ($unreadEmailsCount ?? 0) + ($unreadAnnouncementsCount ?? 0) + ($supportUnreadCount ?? 0);
+									if ($totalUnread > 0): 
+								?>
+								<span class="action-badge" id="quickActionsBadge"><?= $totalUnread > 99 ? '99+' : $totalUnread ?></span>
+								<?php endif; ?>
+							</a>
+							<div class="dropdown-menu dropdown-menu-end shadow-lg">
+								<!-- Header -->
+								<div class="dropdown-header">
+									<i class="ti ti-bolt text-primary"></i>
+									Quick Actions
+									<?php if ($totalUnread > 0): ?>
+									<span class="badge bg-danger rounded-pill ms-auto"><?= $totalUnread > 99 ? '99+' : $totalUnread ?></span>
+									<?php endif; ?>
+								</div>
+
+								<!-- Primary Actions (Most Used) -->
+								<div class="px-2 py-1">
+									<div class="text-xs text-muted text-uppercase fw-bold px-2 py-1">Primary Actions</div>
+									<?php if (hasPermission('create_sales') || hasPermission('all_sales')): ?>
+									<a href="<?= url('pos') ?>" class="dropdown-item">
+										<i class="ti ti-device-laptop"></i>
+										<span>Point of Sale (POS)</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('create_invoices') || hasPermission('read_invoices')): ?>
+									<a href="<?= url('crm-invoices/create') ?>" class="dropdown-item">
+										<i class="ti ti-file-plus"></i>
+										<span>Create Invoice</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('create_quotations') || hasPermission('read_quotations')): ?>
+									<a href="<?= url('crm-quotes/create') ?>" class="dropdown-item">
+										<i class="ti ti-file-dollar"></i>
+										<span>Create Quotation</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('create_sales') || hasPermission('all_sales')): ?>
+									<a href="<?= url('crm-invoices/create') ?>" class="dropdown-item">
+										<i class="ti ti-receipt"></i>
+										<span>Record Sale</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('create_job_cards')): ?>
+									<a href="<?= url('create-job-card') ?>" class="dropdown-item">
+										<i class="ti ti-circle-plus"></i>
+										<span>New Job Card</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('create_shipments')): ?>
+									<a href="<?= url('create-shipment') ?>" class="dropdown-item">
+										<i class="ti ti-truck"></i>
+										<span>Book Consignment</span>
+									</a>
+									<?php endif; ?>
+								</div>
+
+								<hr class="dropdown-divider">
+
+								<!-- Customers & Inventory -->
+								<div class="px-2 py-1">
+									<div class="text-xs text-muted text-uppercase fw-bold px-2 py-1">Customers &amp; Inventory</div>
+									<?php if (hasPermission('read_customers') || hasPermission('all_customers')): ?>
+									<a href="<?= url('customers') ?>" class="dropdown-item">
+										<i class="ti ti-users-group"></i>
+										<span>Customers</span>
+										<?php if (($unreadEmailsCount ?? 0) > 0): ?>
+										<span class="badge bg-primary rounded-pill ms-auto"><?= $unreadEmailsCount > 99 ? '99+' : $unreadEmailsCount ?></span>
+										<?php endif; ?>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('read_leads')): ?>
+									<a href="<?= url('leads') ?>" class="dropdown-item">
+										<i class="ti ti-speakerphone"></i>
+										<span>Leads Pipeline</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('read_products') || hasPermission('all_products')): ?>
+									<a href="<?= url('products') ?>" class="dropdown-item">
+										<i class="ti ti-box"></i>
+										<span>Products</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('read_inventory') || hasPermission('all_inventory')): ?>
+									<a href="<?= url('manage-stocks') ?>" class="dropdown-item">
+										<i class="ti ti-stack-3"></i>
+										<span>Stock Management</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('read_products') || hasPermission('all_products')): ?>
+									<a href="<?= url('low-stocks') ?>" class="dropdown-item">
+										<i class="ti ti-trending-up-2"></i>
+										<span>Low Stock Alerts</span>
+										<?php 
+											try {
+												$lowStmt = $pdo->prepare("SELECT COUNT(*) FROM product_stocks ps JOIN products p ON ps.product_id = p.id WHERE ps.tenant_id = ? AND ps.price > 0 AND (ps.opening_stock + ps.stock_in - ps.stock_out) <= COALESCE(p.reorder_level, 10)");
+												$lowStmt->execute([$tenant_id]);
+												$lowCount = (int)$lowStmt->fetchColumn();
+												if ($lowCount > 0): 
+											?>
+											<span class="badge bg-warning text-dark rounded-pill ms-auto"><?= $lowCount > 99 ? '99+' : $lowCount ?></span>
+											<?php endif; 
+											} catch (Exception $e) {} 
+										?>
+									</a>
+									<?php endif; ?>
+								</div>
+
+								<hr class="dropdown-divider">
+
+								<!-- Finance & Reports -->
+								<div class="px-2 py-1">
+									<div class="text-xs text-muted text-uppercase fw-bold px-2 py-1">Finance &amp; Reports</div>
+									<?php if (hasPermission('read_invoices')): ?>
+									<a href="<?= url('crm-invoices') ?>" class="dropdown-item">
+										<i class="ti ti-receipt"></i>
+										<span>Client Invoices</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('read_quotations')): ?>
+									<a href="<?= url('crm-quotes') ?>" class="dropdown-item">
+										<i class="ti ti-file-dollar"></i>
+										<span>Quotations</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('read_sales') || hasPermission('all_sales')): ?>
+									<a href="<?= url('sales-report') ?>" class="dropdown-item">
+										<i class="ti ti-chart-bar"></i>
+										<span>Sales Report</span>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('read_expenditures') || hasPermission('read_accounting')): ?>
+									<a href="<?= url('expenditures') ?>" class="dropdown-item">
+										<i class="ti ti-cash-off"></i>
+										<span>Expenditures</span>
+									</a>
+									<?php endif; ?>
+								</div>
+
+								<hr class="dropdown-divider">
+
+								<!-- Communications & Settings -->
+								<div class="px-2 py-1">
+									<div class="text-xs text-muted text-uppercase fw-bold px-2 py-1">Communications</div>
+									<?php if (hasPermission('read_email_box')): ?>
+									<a href="<?= url('email-box') ?>" class="dropdown-item">
+										<i class="ti ti-mail"></i>
+										<span>Email Box</span>
+										<?php if (($unreadEmailsCount ?? 0) > 0): ?>
+										<span class="badge bg-primary rounded-pill ms-auto"><?= $unreadEmailsCount > 99 ? '99+' : $unreadEmailsCount ?></span>
+										<?php endif; ?>
+									</a>
+									<?php endif; ?>
+									<?php if (hasPermission('read_team_chat')): ?>
+									<a href="<?= url('team-chat') ?>" class="dropdown-item">
+										<i class="ti ti-message-circle"></i>
+										<span>Team Chat</span>
+										<?php if (($unreadAnnouncementsCount ?? 0) > 0): ?>
+										<span class="badge bg-danger rounded-pill ms-auto"><?= $unreadAnnouncementsCount > 99 ? '99+' : $unreadAnnouncementsCount ?></span>
+										<?php endif; ?>
+									</a>
+									<?php endif; ?>
+									<a href="<?= url('bulk-sms') ?>" class="dropdown-item">
+										<i class="ti ti-messages"></i>
+										<span>Bulk SMS</span>
+										<span class="badge bg-success rounded-pill font-11 ms-auto">10 Free</span>
+									</a>
+								</div>
+
+								<hr class="dropdown-divider">
+
+								<!-- Global Search Shortcut -->
+								<div class="px-2 py-2 text-center">
+									<kbd class="d-inline-flex align-items-center gap-1 px-2 py-1 bg-light rounded" style="font-size: 11px;">
+										<img src="<?= $base_url ?>assets/img/icons/command.svg" alt="cmd" class="me-1" style="width: 12px; height: 12px;"> K
+									</kbd>
+									<span class="text-muted small ms-2">Open Global Search</span>
+								</div>
+							</div>
+						</li>
+						<!-- /Quick Actions Dropdown -->
+
 						<li class="nav-item dropdown link-nav">
 							<a href="javascript:void(0);" class="btn btn-primary btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
 								<i class="ti ti-circle-plus me-1"></i>Add New
@@ -2281,7 +2470,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 							$isCatalogActive   = ($currentPage === 'service-catalog.php' || $currentRoute === 'service-catalog');
 							$isReportsActive   = ($currentPage === 'service-reports.php' || $currentRoute === 'service-reports');
 						?>
-							<li class="submenu-open">
+							<li class="submenu-open primary-module">
 								<h6 class="submenu-hdr d-flex align-items-center justify-content-between">
 									<span>Services &amp; Repairs</span>
 									<span class="badge bg-primary-subtle text-primary border border-primary-subtle font-11 px-2 py-0">Active</span>
@@ -2348,7 +2537,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 							$isRatesActive         = ($currentPage === 'logistics-rates.php' || $currentRoute === 'logistics-rates');
 							$isLogReportsActive    = ($currentPage === 'logistics-reports.php' || $currentRoute === 'logistics-reports');
 						?>
-							<li class="submenu-open">
+							<li class="submenu-open primary-module">
 								<h6 class="submenu-hdr d-flex align-items-center justify-content-between">
 									<span>Logistics &amp; Freight</span>
 									<span class="badge bg-primary-subtle text-primary border border-primary-subtle font-11 px-2 py-0">Active</span>
@@ -2442,7 +2631,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						// 1. Buffer SALES
 						ob_start();
 						if ($posEnabled || hasPermission('read_quotations') || hasPermission('read_invoices') || hasPermission('read_sales') || hasPermission('all_sales') || hasPermission('approve_refunds')): ?>
-							<li class="submenu-open">
+							<li class="submenu-open primary-module">
 								<h6 class="submenu-hdr">Sales</h6>
 								<ul>
 									<?php if ($posEnabled): ?>
@@ -2477,7 +2666,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						// 2. Buffer CUSTOMERS
 						ob_start();
 						if (hasPermission('read_customers') || hasPermission('all_customers') || hasPermission('read_leads') || hasPermission('read_proposals')): ?>
-							<li class="submenu-open">
+							<li class="submenu-open primary-module">
 								<h6 class="submenu-hdr">Customers</h6>
 								<ul>
 									<?php if (hasPermission('read_customers') || hasPermission('all_customers')): ?>
@@ -2498,7 +2687,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 
 						// 3. Buffer INVENTORY
 						ob_start(); ?>
-							<li class="submenu-open">
+							<li class="submenu-open primary-module">
 								<h6 class="submenu-hdr">Inventory</h6>
 								<ul>
 									<?php if (hasPermission('read_products') || hasPermission('all_products')): ?>
@@ -2544,8 +2733,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						// 4. Buffer SUPPLIERS
 						ob_start();
 						if (hasPermission('read_suppliers') || hasPermission('all_suppliers')): ?>
-							<li class="submenu-open">
-								<h6 class="submenu-hdr">Suppliers</h6>
+							<li class="submenu-open primary-module">
 								<ul>
 									<li><a href="<?= url('suppliers') ?>" class="<?= (basename($_SERVER['PHP_SELF']) == 'suppliers.php') ? 'active' : '' ?>"><i class="ti ti-user-dollar fs-16 me-2"></i><span>Suppliers</span></a></li>
 								</ul>
@@ -2556,8 +2744,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						// 5. Buffer FINANCE & ACCOUNTING
 						ob_start();
 						if (hasPermission('read_transactions') || hasPermission('read_accounting') || hasPermission('read_expenditures') || hasPermission('read_taxes') || hasPermission('read_settings')): ?>
-							<li class="submenu-open">
-								<h6 class="submenu-hdr">Finance &amp; Accounting</h6>
+							<li class="submenu-open primary-module">
 								<ul>
 									<?php if (hasPermission('read_transactions') || hasPermission('read_accounting')): ?>
 									<li><a href="<?= url('transactions') ?>" class="<?= (basename($_SERVER['PHP_SELF']) == 'transactions.php') ? 'active' : '' ?>"><i class="ti ti-arrows-exchange fs-16 me-2"></i><span>Ledger Transactions</span></a></li>
@@ -2582,8 +2769,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						// 6. Buffer WORKSPACE
 						ob_start();
 						if (hasPermission('read_projects') || hasPermission('read_tasks') || hasPermission('read_file_storage') || hasPermission('read_sticky_notes')): ?>
-							<li class="submenu-open">
-								<h6 class="submenu-hdr">Workspace</h6>
+							<li class="submenu-open primary-module">
 								<ul>
 									<?php if (hasPermission('read_projects')): ?>
 									<li><a href="<?= url('projects') ?>" class="<?= (basename($_SERVER['PHP_SELF']) == 'projects.php') ? 'active' : '' ?>"><i class="ti ti-briefcase fs-16 me-2"></i><span>Projects Board</span></a></li>
@@ -2606,7 +2792,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						// 7. Buffer HUMAN RESOURCES
 						ob_start();
 						if (hasPermission('read_employees') || hasPermission('read_salaries') || hasPermission('read_leaves') || hasPermission('read_timesheets')): ?>
-							<li class="submenu-open">
+							<li class="submenu-open primary-module">
 								<h6 class="submenu-hdr d-flex align-items-center justify-content-between">
 									<span>Human Resources</span>
 									<?php if (!empty($is_free_user)): ?><span class="badge bg-warning text-dark fs-10" style="padding:2px 6px;" title="<?= $system_trial_days ?>-day introductory access"><i class="ti ti-lock me-1"></i><?= $system_trial_days ?>d Trial</span><?php endif; ?>
@@ -2632,7 +2818,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						// 8. Buffer COMMUNICATIONS
 						ob_start();
 						if (hasPermission('read_email_box') || hasPermission('read_team_chat')): ?>
-							<li class="submenu-open">
+							<li class="submenu-open primary-module">
 								<h6 class="submenu-hdr d-flex align-items-center justify-content-between">
 									<span>Communications</span>
 									<?php if (!empty($is_free_user)): ?><span class="badge bg-warning text-dark fs-10" style="padding:2px 6px;" title="<?= $system_trial_days ?>-day introductory access"><i class="ti ti-lock me-1"></i><?= $system_trial_days ?>d Trial</span><?php endif; ?>
@@ -3590,3 +3776,6 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 				<?php include_once __DIR__ . '/upgrade_modal.php'; ?>
 			
 		
+
+
+
