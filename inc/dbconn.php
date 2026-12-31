@@ -40,10 +40,23 @@ if (getenv('APP_ENV') === 'production' || !$__isLocalHost) {
 }
 unset($__host, $__isLocalHost);
 
-$db_host = getenv('DB_HOST') ?: '127.0.0.1';
+// Helper to read env via Environment class (works even when putenv is disabled)
+if (class_exists('Environment')) {
+    $env_get = function($key, $default = '') {
+        $val = Environment::get($key);
+        return $val !== null ? $val : $default;
+    };
+} else {
+    $env_get = function($key, $default = '') {
+        return getenv($key) !== false ? getenv($key) : $default;
+    };
+}
+
+$db_host = $env_get('DB_HOST', '127.0.0.1');
 $db_port = 3306;
-if (getenv('DB_PORT')) {
-    $db_port = (int)getenv('DB_PORT');
+$port_val = $env_get('DB_PORT');
+if ($port_val !== '') {
+    $db_port = (int)$port_val;
 } elseif (@file_exists(__DIR__ . '/../../runtime/db_port.txt')) {
     $db_port = (int)trim(@file_get_contents(__DIR__ . '/../../runtime/db_port.txt'));
 } elseif (file_exists(__DIR__ . '/../runtime/db_port.txt')) {
@@ -52,9 +65,9 @@ if (getenv('DB_PORT')) {
     $db_port = (int)trim(@file_get_contents(__DIR__ . '/../../desktop/bundle/runtime/db_port.txt'));
 }
 
-$db_name = getenv('DB_NAME') ?: 'v-commerce';
-$db_user = getenv('DB_USER') ?: 'root';
-$db_pass = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
+$db_name = $env_get('DB_NAME', 'v-commerce');
+$db_user = $env_get('DB_USER', 'root');
+$db_pass = $env_get('DB_PASS', '');
 
 // Suppress uncaught mysqli exception in PHP 8.1+ for smooth auto-retry
 if (function_exists('mysqli_report')) {
