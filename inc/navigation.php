@@ -3787,6 +3787,75 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 				</script>
 				<?php include_once __DIR__ . '/product-tour.php'; ?>
 				<?php include_once __DIR__ . '/upgrade_modal.php'; ?>
+
+				<!-- Quick Add Module Modal (Global) -->
+				<div class="modal fade" id="quickAddModuleModal" tabindex="-1" aria-labelledby="quickAddModuleModalLabel" aria-hidden="true">
+				  <div class="modal-dialog modal-dialog-centered">
+				    <div class="modal-content border-0 shadow-lg rounded-4">
+				      <div class="modal-header bg-primary text-white rounded-top-4">
+				        <h5 class="modal-title fw-bold" id="quickAddModuleModalLabel">
+				          <i class="ti ti-plus-circle me-2"></i> Add New Module
+				        </h5>
+				        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+				      </div>
+				      <form id="quickAddModuleForm" method="POST">
+				        <input type="hidden" name="quick_add_module" value="1">
+				        <div class="modal-body p-4">
+				          <div class="mb-3">
+				            <label for="module_key" class="form-label fw-semibold">Module Key <span class="text-danger">*</span></label>
+				            <input type="text" class="form-control" id="module_key" name="module_key" placeholder="e.g., custom_reports" required pattern="^[a-z_]+$" title="Lowercase letters and underscores only">
+				            <div class="form-text">Unique identifier (lowercase, underscores only). Used internally.</div>
+				          </div>
+				          <div class="mb-3">
+				            <label for="module_title" class="form-label fw-semibold">Display Title <span class="text-danger">*</span></label>
+				            <input type="text" class="form-control" id="module_title" name="module_title" placeholder="e.g., Custom Reports" required>
+				            <div class="form-text">Shown in sidebar navigation and module list.</div>
+				          </div>
+				          <div class="mb-3">
+				            <label for="module_icon" class="form-label fw-semibold">Tabler Icon <span class="text-danger">*</span></label>
+				            <div class="input-group">
+				              <span class="input-group-text"><i class="ti ti-box"></i></span>
+				              <input type="text" class="form-control" id="module_icon" name="module_icon" placeholder="e.g., ti-file-analytics" required>
+				            </div>
+				            <div class="form-text">Use <a href="https://tabler-icons.io/" target="_blank" class="text-primary">Tabler Icons</a> format (e.g., ti-chart-bar, ti-users).</div>
+				          </div>
+				          <div class="mb-3">
+				            <label for="module_desc" class="form-label fw-semibold">Description</label>
+				            <textarea class="form-control" id="module_desc" name="module_desc" rows="3" placeholder="Brief description of what this module does..."></textarea>
+				            <div class="form-text">Shown as tooltip and in module list.</div>
+				          </div>
+				          <div class="mb-3">
+				            <label class="form-label fw-semibold">Permission Required</label>
+				            <select class="form-select" id="module_permission" name="module_permission">
+				              <option value="">None (Always visible)</option>
+				              <option value="read_custom_module_{module_key}">Custom: read_custom_module_{module_key}</option>
+				              <option value="create_invoices">create_invoices</option>
+				              <option value="read_customers">read_customers</option>
+				              <option value="read_products">read_products</option>
+				              <option value="read_reports">read_reports</option>
+				            </select>
+				            <div class="form-text">Select an existing permission or leave empty for no restriction.</div>
+				          </div>
+				          <div class="mb-3 form-check">
+				            <input type="checkbox" class="form-check-input" id="module_enabled" name="module_enabled" checked>
+				            <label class="form-check-label" for="module_enabled">Enabled by default</label>
+				          </div>
+				        </div>
+				        <div class="modal-footer border-0 pt-0">
+				          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+				            <i class="ti ti-x me-1"></i> Cancel
+				          </button>
+				          <button type="submit" class="btn btn-primary px-4">
+				            <i class="ti ti-plus me-1"></i> Create Module
+				          </button>
+				        </div>
+				      </form>
+				    </div>
+				  </div>
+				</div>
+
+				<?php include_once __DIR__ . '/product-tour.php'; ?>
+				<?php include_once __DIR__ . '/upgrade_modal.php'; ?>
 			
 		
 
