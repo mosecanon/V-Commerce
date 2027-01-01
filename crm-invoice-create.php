@@ -74,7 +74,7 @@ function getUserFriendlyError($message) {
 }
 
 // Handle form submit BEFORE any HTML output
-$error = '';
+$error = null;
 $success = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
@@ -253,7 +253,7 @@ try {
       </div>
     </div>
 
-    <?php if (isset($error)): ?>
+    <?php if (!empty($error)): ?>
     <div class="alert alert-danger"><i class="ti ti-alert-circle me-2"></i><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
