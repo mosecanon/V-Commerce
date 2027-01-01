@@ -2990,7 +2990,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 								</h6>
 								<div class="sidebar-add-modules-card mb-2">
 									<a href="<?= url('company-profile') ?>#modules" class="sidebar-add-modules-visual d-block position-relative" title="Activate or customize modules in Settings" onclick="openQuickAddModuleModal(); return false;">
-										<img src="<?= asset('assets/img/sidebar-add-modules.webp') ?>" alt="Add more modules" class="sidebar-add-modules-image" loading="lazy">
+										<img src="<?= url('assets/img/sidebar-add-modules.webp') ?>" alt="Add more modules" class="sidebar-add-modules-image" loading="lazy">
 										<span class="whats-new-indicator sidebar-add-modules-badge position-absolute">
 											<i class="ti ti-sparkles fs-10 me-1"></i> What's New
 										</span>
