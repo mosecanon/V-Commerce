@@ -4,7 +4,7 @@
  * Runs via cron every 2 hours to check system health, patch errors, and monitor performance
  * 
  * Usage: php api/system_monitor.php
- * Cron: 0 */2 * * * /usr/bin/php /path/to/api/system_monitor.php >> /var/log/system_monitor.log 2>&1
+ * Cron: 0 *\/2 * * * /usr/bin/php /path/to/api/system_monitor.php >> /var/log/system_monitor.log 2>&1
  */
 
 require_once __DIR__ . '/../inc/dbconn.php';
@@ -307,7 +307,7 @@ function logRecoveryAction($errorLogId, $actionType, $description, $result, $out
             INSERT INTO automated_recovery_log (error_log_id, action_type, action_description, result, output)
             VALUES (?, ?, ?, ?, ?)
         ");
-        $stmt->execute([$1 = $errorLogId, $actionType, $description, $result, $output]);
+        $stmt->execute([$errorLogId, $actionType, $description, $result, $output]);
     } catch (Throwable $e) {
         error_log("[Recovery] Failed to log: " . $e->getMessage());
     }
