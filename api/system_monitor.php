@@ -316,27 +316,7 @@ function logRecoveryAction($errorLogId, $actionType, $description, $result, $out
 function collectPerformanceMetrics($pdo) {
     $metrics = [];
     
-    // 1. Average API Response Time (last hour)
-    $stmt = $pdo->prepare("
-        SELECT AVG(duration_ms) as avg_ms, MAX(duration_ms) as max_ms, COUNT(*) as count
-        FROM system_metrics 
-        WHERE metric_name = 'api_response_time' 
-        AND recorded_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
-    ");
-    $stmt->execute();
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    $metrics[] = [
-        'name' => 'Avg API Response Time (1h)',
-        'value' => $row['avg_ms'] ? round($row['avg_ms'], 2) : 'N/A',
-        'unit' => 'ms'
-    ];
-    $metrics[] = [
-        'name' => 'Max API Response Time (1h)',
-        'value' => $row['max_ms'] ? round($row['max_ms'], 2) : 'N/A',
-        'unit' => 'ms'
-    ];
-    
-    // 2. Error Rate (last hour)
+    // 1. Error Rate (last hour)
     $stmt = $pdo->prepare("
         SELECT COUNT(*) as total_errors,
                SUM(CASE WHEN severity = 'critical' THEN 1 ELSE 0 END) as critical_errors
@@ -356,24 +336,8 @@ function collectPerformanceMetrics($pdo) {
         'unit' => 'count'
     ];
     
-    // 3. Database Query Performance
-    $stmt = $pdo->prepare("
-        SELECT AVG(duration_ms) as avg_ms, MAX(duration_ms) as max_ms
-        FROM system_metrics 
-        WHERE metric_name = 'db_query_time' 
-        AND recorded_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
-    ");
-    $stmt->execute();
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    $metrics[] = [
-        'name' => 'Avg DB Query Time (1h)',
-        'value' => $row['avg_ms'] ? round($row['avg_ms'], 2) : 'N/A',
-        'unit' => 'ms'
-    ];
-    
-    // 4. Active Users/Orders (last hour)
+    // 2. Active Users/Orders (last hour)
     try {
-        global $pdo;
         $stmt = $pdo->prepare("
             SELECT 
                 (SELECT COUNT(*) FROM job_cards WHERE created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)) as new_jobs,
