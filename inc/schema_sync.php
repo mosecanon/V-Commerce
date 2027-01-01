@@ -225,6 +225,37 @@ try {
         SELECT 1, id FROM `permissions` WHERE `module` IN ('services', 'job_cards');
     ");
 
+    // 5. Ensure default service stages exist for each tenant
+    $tenantIds = $pdo->query("SELECT id FROM tenants WHERE status = 'active'")->fetchAll(PDO::FETCH_COLUMN);
+    $defaultStages = [
+        ['stage_key' => 'received', 'name' => 'Received / Intake', 'color' => '#0284c7', 'bg_color' => '#e0f2fe', 'icon' => 'ti-inbox', 'sort_order' => 1, 'send_sms_on_enter' => 0, 'is_final' => 0],
+        ['stage_key' => 'in_progress', 'name' => 'In Progress', 'color' => '#d97706', 'bg_color' => '#fef3c7', 'icon' => 'ti-settings', 'sort_order' => 2, 'send_sms_on_enter' => 0, 'is_final' => 0],
+        ['stage_key' => 'quality_check', 'name' => 'Quality Check', 'color' => '#7c3aed', 'bg_color' => '#ede9fe', 'icon' => 'ti-zoom-check', 'sort_order' => 3, 'send_sms_on_enter' => 0, 'is_final' => 0],
+        ['stage_key' => 'ready', 'name' => 'Ready for Pickup', 'color' => '#16a34a', 'bg_color' => '#dcfce7', 'icon' => 'ti-package', 'sort_order' => 4, 'send_sms_on_enter' => 1, 'is_final' => 0],
+        ['stage_key' => 'delivered', 'name' => 'Delivered / Collected', 'color' => '#0f766e', 'bg_color' => '#ccfbf1', 'icon' => 'ti-truck-delivery', 'sort_order' => 5, 'send_sms_on_enter' => 1, 'is_final' => 1],
+        ['stage_key' => 'cancelled', 'name' => 'Cancelled', 'color' => '#dc2626', 'bg_color' => '#fef2f2', 'icon' => 'ti-x-circle', 'sort_order' => 6, 'send_sms_on_enter' => 0, 'is_final' => 0],
+    ];
+
+    foreach ($tenantIds as $tenantId) {
+        foreach ($defaultStages as $index => $stage) {
+            $pdo->prepare("
+                INSERT IGNORE INTO `service_stages` 
+                (`tenant_id`, `stage_key`, `name`, `color`, `bg_color`, `icon`, `sort_order`, `send_sms_on_enter`, `is_final`)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ")->execute([
+                $tenantId,
+                $stage['stage_key'],
+                $stage['name'],
+                $stage['color'],
+                $stage['bg_color'],
+                $stage['icon'],
+                $stage['sort_order'],
+                $stage['send_sms_on_enter'],
+                $stage['is_final'],
+            ]);
+        }
+    }
+
     // Mark as verified in session
     $_SESSION['schema_verified_v3'] = true;
 } catch (Throwable $e) {
