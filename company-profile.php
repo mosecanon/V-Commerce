@@ -86,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_module_preferenc
         }
         $error = "Failed to update module preferences: " . $e->getMessage();
     }
+    }
 
 // Handle quick add module BEFORE HTML output
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quick_add_module'])) {
