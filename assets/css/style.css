@@ -16547,26 +16547,67 @@ div#global-loader .whirly-loader:not(:required) {
   50% { transform: scale(1.05); box-shadow: 0 4px 16px rgba(239, 68, 68, 0.6); }
 }
 
-/* What's New / Hot module indicator */
+/* What's New / Hot module indicator - ENHANCED */
 .sidebar .sidebar-menu > ul > li .whats-new-indicator {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  padding: 3px 10px;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899, #f97316);
+  background-size: 200% 200%;
   color: white;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   border-radius: 9999px;
   margin-left: 8px;
-  animation: whatsNewGlow 2.5s ease-in-out infinite;
+  animation: whatsNewGlow 2s ease-in-out infinite, whatsNewShift 3s ease-in-out infinite;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4), 0 0 0 1px rgba(255,255,255,0.2) inset;
+  border: 1px solid rgba(255,255,255,0.3);
 }
 
 @keyframes whatsNewGlow {
-  0%, 100% { box-shadow: 0 0 8px rgba(139, 92, 246, 0.4); }
-  50% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.6); }
+  0%, 100% { box-shadow: 0 0 8px rgba(139, 92, 246, 0.5), 0 0 0 1px rgba(255,255,255,0.2) inset; }
+  50% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.7), 0 0 0 2px rgba(255,255,255,0.3) inset; }
+}
+
+@keyframes whatsNewShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Enhanced What's New badge for Add More button */
+.whats-new-indicator-enhanced {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 3px 10px !important;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899, #f97316) !important;
+  background-size: 200% 200% !important;
+  color: white !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.3px !important;
+  border-radius: 9999px !important;
+  animation: whatsNewGlow 1.5s ease-in-out infinite, whatsNewShift 2.5s ease-in-out infinite !important;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.5), 0 0 0 1px rgba(255,255,255,0.2) inset !important;
+  border: 1px solid rgba(255,255,255,0.3) !important;
+  position: relative !important;
+}
+
+.whats-new-indicator-enhanced::before {
+  content: '' !important;
+  position: absolute !important;
+  inset: -2px !important;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899, #f97316) !important;
+  background-size: 200% 200% !important;
+  border-radius: 9999px !important;
+  z-index: -1 !important;
+  opacity: 0.4 !important;
+  animation: whatsNewShift 3s ease-in-out infinite !important;
+  filter: blur(4px) !important;
 }
 
 /* Dark mode adjustments for glowing effects */
