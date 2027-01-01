@@ -69,6 +69,17 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
 
+    // Ensure unique composite index so a tenant cannot have duplicate stage keys
+    $idx = $pdo->query("SHOW INDEX FROM `service_stages` WHERE Key_name = 'uk_tenant_stage'")->fetch();
+    if (!$idx) {
+        try {
+            $pdo->exec("ALTER TABLE `service_stages` ADD UNIQUE KEY `uk_tenant_stage` (`tenant_id`, `stage_key`)");
+            error_log("[SchemaSync] Added uk_tenant_stage unique index on service_stages");
+        } catch (Throwable $e) {
+            error_log("[SchemaSync] Could not add uk_tenant_stage (duplicates may exist): " . $e->getMessage());
+        }
+    }
+
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `job_cards` (
           `id` INT AUTO_INCREMENT PRIMARY KEY,
