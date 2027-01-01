@@ -2983,30 +2983,24 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 									break;
 								}
 							}
-
-							if ($hasCustomGoals && $hasUnselected): ?>
-								<li class="submenu-open mt-3 pt-2 position-relative" style="border-top: 1px dashed rgba(0,0,0,0.12);">
-									<h6 class="submenu-hdr d-flex align-items-center justify-content-between text-muted mb-2">
-										<span>Other Modules</span>
-										<a href="<?= url('company-profile') ?>#modules" class="btn btn-primary btn-sm rounded-pill px-4 py-2 shadow-sm quick-add-module-btn d-flex align-items-center gap-2 position-relative overflow-hidden" style="animation: ctaPulse 2.5s ease-in-out infinite; min-width: 180px; font-size: 13px; font-weight: 600;" title="Activate or customize modules in Settings" style="animation: ctaPulse 2.5s ease-in-out infinite;" title="Activate or customize modules in Settings (Ctrl+Shift+A)">
-											<span class="icon-wrapper position-relative z-1 d-flex align-items-center justify-content-center">
-												<i class="ti ti-plus fs-14"></i>
-											</span>
-											<span class="fw-bold fs-14">Add More Modules</span>
-											<!-- What's New Badge -->
-											<span class="whats-new-indicator position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-2 py-0" style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; animation: whatsNewGlow 2s ease-in-out infinite;">
-												<i class="ti ti-sparkles fs-10 me-1"></i> What's New
-											</span>
-											<!-- Pulse ring -->
-											<span class="position-absolute inset-0 rounded-pill border-2 border-primary opacity-50" style="animation: ctaPulseRing 2s ease-out infinite;"></span>
-										</a>
-									</h6>
-								</li>
-								<?php
-								// Unactivated modules remain hidden from the sidebar to prevent clutter,
-								// unless explicitly activated in Company Profile / Settings.
-							endif;
-							?>
+						?>
+						<li class="submenu-open mt-3 pt-2 position-relative" style="border-top: 1px dashed rgba(0,0,0,0.12);">
+								<h6 class="submenu-hdr d-flex align-items-center justify-content-between text-muted mb-2">
+									<span>Other Modules</span>
+									<a href="<?= url('company-profile') ?>#modules" class="btn btn-primary btn-sm rounded-pill px-4 py-2 shadow-sm quick-add-module-btn d-flex align-items-center gap-2 position-relative overflow-hidden" style="animation: ctaPulse 2.5s ease-in-out infinite; min-width: 180px; font-size: 13px; font-weight: 600;" title="Activate or customize modules in Settings" onclick="openQuickAddModuleModal(); return false;">
+										<span class="icon-wrapper position-relative z-1 d-flex align-items-center justify-content-center">
+											<i class="ti ti-plus fs-14"></i>
+										</span>
+										<span class="fw-bold fs-14">Add More Modules</span>
+										<!-- What's New Badge -->
+										<span class="whats-new-indicator position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-2 py-0" style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; animation: whatsNewGlow 2s ease-in-out infinite;">
+											<i class="ti ti-sparkles fs-10 me-1"></i> What's New
+										</span>
+										<!-- Pulse ring -->
+										<span class="position-absolute inset-0 rounded-pill border-2 border-primary opacity-50" style="animation: ctaPulseRing 2s ease-out infinite;"></span>
+									</a>
+								</h6>
+							</li>
 
 							<!-- ================= COMPANY ================= -->
 							<?php if (hasPermission('view_branches') || hasPermission('all_branches')): ?>
