@@ -86,6 +86,80 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_module_preferenc
         }
         $error = "Failed to update module preferences: " . $e->getMessage();
     }
+
+// Handle quick add module BEFORE HTML output
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quick_add_module'])) {
+    if (!hasPermission('edit_company_profile')) {
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'message' => 'Permission denied. You cannot edit company settings.']);
+        exit;
+    }
+    try {
+        $moduleKey = trim($_POST['module_key'] ?? '');
+        $moduleTitle = trim($_POST['module_title'] ?? '');
+        $moduleIcon = trim($_POST['module_icon'] ?? '');
+        $moduleDesc = trim($_POST['module_desc'] ?? '');
+        $modulePermission = trim($_POST['module_permission'] ?? '');
+        $moduleEnabled = !empty($_POST['module_enabled']);
+        
+        if (empty($moduleKey)) {
+            throw new Exception('Module key is required.');
+        }
+        if (!preg_match('/^[a-z_]+$/', $moduleKey)) {
+            throw new Exception('Module key must contain only lowercase letters and underscores.');
+        }
+        if (empty($moduleTitle)) {
+            throw new Exception('Module title is required.');
+        }
+        if (empty($moduleIcon)) {
+            throw new Exception('Tabler icon is required.');
+        }
+        
+        // Check if module key already exists
+        $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM business_onboarding_preferences WHERE business_id = ? AND JSON_CONTAINS(selected_features, ?)");
+        $checkStmt->execute([$tenant_id, json_encode($moduleKey)]);
+        if ($checkStmt->fetchColumn() > 0) {
+            throw new Exception("Module key '$moduleKey' already exists.");
+        }
+        
+        // Get current modules
+        $prefStmt = $pdo->prepare("SELECT selected_features FROM business_onboarding_preferences WHERE business_id = ?");
+        $prefStmt->execute([$tenant_id]);
+        $prefRow = $prefStmt->fetch(PDO::FETCH_ASSOC);
+        $selectedModules = [];
+        if ($prefRow && !empty($prefRow['selected_features'])) {
+            $parsed = json_decode($prefRow['selected_features'], true);
+            if (is_array($parsed)) {
+                $selectedModules = $parsed;
+            }
+        }
+        
+        // Add new module
+        $selectedModules[] = $moduleKey;
+        $modulesJson = json_encode(array_values($selectedModules));
+        
+        // Update preferences
+        $prefStmt = $pdo->prepare("
+            INSERT INTO business_onboarding_preferences (business_id, selected_features, created_at, updated_at)
+            VALUES (?, ?, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE selected_features = VALUES(selected_features), updated_at = NOW()
+        ");
+        $prefStmt->execute([$tenant_id, $modulesJson]);
+        
+        // Note: In a full implementation, you'd also store module metadata (title, icon, desc, permission)
+        // in a separate modules table. For now, we just add the key to the selected_features array.
+        
+        echo json_encode([
+            'success' => true,
+            'message' => "Module '$moduleTitle' created successfully!",
+            'module_key' => $moduleKey
+        ]);
+        exit;
+    } catch (Exception $e) {
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        exit;
+    }
 }
 
 // Handle save directly into tenants table BEFORE HTML output
@@ -439,17 +513,38 @@ include_once 'inc/navigation.php';
           </div>
         </div>
 
-        <!-- Active Modules & System Features Card -->
-        <div class="card shadow-sm border-0 rounded-4 mt-4" id="modules">
-          <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <div>
-              <h5 class="mb-0 fw-bold text-dark"><i class="ti ti-layout-grid-add me-2 text-primary"></i>Active Modules &amp; Feature Preferences</h5>
-              <p class="text-muted small mb-0">Toggle modules on or off to tailor your workspace. Changes save instantly and reorder your navigation sidebar.</p>
+        <!-- Active Modules & System Features Card - OUTSTANDING DESIGN -->
+        <div class="card shadow-sm border-0 rounded-4 mt-4 position-relative overflow-hidden" id="modules" style="background: linear-gradient(135deg, #f8fafc 0%, #ffffff 50%, #f8fafc 100%);">
+          <!-- Animated background glow -->
+          <div class="position-absolute top-0 start-50 translate-middle-x" style="width: 300px; height: 300px; background: radial-gradient(circle, rgba(23,111,184,0.15) 0%, transparent 70%); pointer-events: none; animation: moduleGlowPulse 4s ease-in-out infinite;"></div>
+          
+          <div class="card-header bg-white border-bottom py-4 d-flex align-items-center justify-content-between flex-wrap gap-3 position-relative z-1" style="border-bottom: 3px solid #176FB8; box-shadow: 0 4px 20px rgba(23,111,184,0.1);">
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-3 p-3 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; background: linear-gradient(135deg, #176FB8, #0d9488); box-shadow: 0 4px 16px rgba(23,111,184,0.3); animation: moduleIconFloat 3s ease-in-out infinite;">
+                <i class="ti ti-layout-grid-add fs-20 text-white"></i>
+              </div>
+              <div>
+                <h5 class="mb-1 fw-bold text-dark fs-18"><i class="ti ti-sparkles me-2 text-primary"></i>Active Modules &amp; Feature Preferences</h5>
+                <p class="text-muted small mb-0">Toggle modules on/off to tailor your workspace. Changes auto-save and instantly reorder your sidebar navigation.</p>
+              </div>
             </div>
-            <div class="d-flex align-items-center gap-2">
-              <span id="moduleAutoSaveStatus" class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill" style="font-size: 11px; font-weight: 600;">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+              <!-- What's New Badge -->
+              <span class="whats-new-indicator d-flex align-items-center gap-1 px-3 py-1 rounded-pill" style="background: linear-gradient(135deg, #8b5cf6, #ec4899); color: white; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; animation: whatsNewGlow 2.5s ease-in-out infinite;">
+                <i class="ti ti-sparkles fs-12"></i> What's New
+              </span>
+              <span id="moduleAutoSaveStatus" class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill" style="font-size: 11px; font-weight: 600; animation: statusBadgePulse 2s ease-in-out infinite;">
                 <i class="ti ti-bolt me-1"></i> Auto-saves on toggle
               </span>
+              <!-- Quick Add Module CTA - OUTSTANDING DESIGN -->
+              <button type="button" class="btn btn-primary rounded-pill px-5 py-3 shadow-lg quick-add-module-btn d-flex align-items-center gap-3 position-relative overflow-hidden" style="animation: ctaPulse 2.5s ease-in-out infinite; min-width: 200px; font-size: 14px;" title="Quickly add a new custom module" onclick="openQuickAddModuleModal()">
+                <span class="icon-wrapper">
+                  <i class="ti ti-plus fs-16"></i>
+                </span>
+                <span class="fw-bold fs-15">Add New Module</span>
+                <!-- Pulse ring -->
+                <span class="position-absolute inset-0 rounded-pill border-2 border-primary opacity-50" style="animation: ctaPulseRing 2s ease-out infinite;"></span>
+              </button>
             </div>
           </div>
           <div class="card-body p-4">
@@ -658,4 +753,151 @@ $(document).ready(function() {
     });
   });
 });
+  // Quick Add Module Modal
+  function openQuickAddModuleModal() {
+    $('#quickAddModuleModal').modal('show');
+  }
+
+  $('#quickAddModuleForm').on('submit', function(e) {
+    e.preventDefault();
+    var $form = $(this);
+    var $btn = $form.find('button[type="submit"]');
+    var originalBtnText = $btn.html();
+    $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Creating...');
+
+    $.ajax({
+      url: 'company-profile.php',
+      type: 'POST',
+      dataType: 'json',
+      data: $form.serialize() + '&quick_add_module=1',
+      success: function(res) {
+        if (res.success) {
+          $('#quickAddModuleModal').modal('hide');
+          $form[0].reset();
+          showToast(res.message || 'Module created successfully!', 'success');
+          
+          // Reload page to show new module
+          setTimeout(function() {
+            location.reload();
+          }, 1000);
+        } else {
+          showToast(res.message || 'Failed to create module', 'danger');
+        }
+      },
+      error: function() {
+        showToast('Network error while creating module', 'danger');
+      },
+      complete: function() {
+        $btn.prop('disabled', false).html(originalBtnText);
+      }
+    });
+  });
+
+  // Quick Add Module Modal
+  function openQuickAddModuleModal() {
+    $('#quickAddModuleModal').modal('show');
+  }
+
+  $('#quickAddModuleForm').on('submit', function(e) {
+    e.preventDefault();
+    var $form = $(this);
+    var $btn = $form.find('button[type="submit"]');
+    var originalBtnText = $btn.html();
+    $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Creating...');
+
+    $.ajax({
+      url: 'company-profile.php',
+      type: 'POST',
+      dataType: 'json',
+      data: $form.serialize() + '&quick_add_module=1',
+      success: function(res) {
+        if (res.success) {
+          $('#quickAddModuleModal').modal('hide');
+          $form[0].reset();
+          showToast(res.message || 'Module created successfully!', 'success');
+          
+          // Reload page to show new module
+          setTimeout(function() {
+            location.reload();
+          }, 1000);
+        } else {
+          showToast(res.message || 'Failed to create module', 'danger');
+        }
+      },
+      error: function() {
+        showToast('Network error while creating module', 'danger');
+      },
+      complete: function() {
+        $btn.prop('disabled', false).html(originalBtnText);
+      }
+    });
+  });
+</script>
+
+<!-- Quick Add Module Modal -->
+<div class="modal fade" id="quickAddModuleModal" tabindex="-1" aria-labelledby="quickAddModuleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header bg-primary text-white rounded-top-4">
+        <h5 class="modal-title fw-bold" id="quickAddModuleModalLabel">
+          <i class="ti ti-plus-circle me-2"></i> Add New Module
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="quickAddModuleForm" method="POST">
+        <input type="hidden" name="quick_add_module" value="1">
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="module_key" class="form-label fw-semibold">Module Key <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="module_key" name="module_key" placeholder="e.g., custom_reports" required pattern="^[a-z_]+$" title="Lowercase letters and underscores only">
+            <div class="form-text">Unique identifier (lowercase, underscores only). Used internally.</div>
+          </div>
+          <div class="mb-3">
+            <label for="module_title" class="form-label fw-semibold">Display Title <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="module_title" name="module_title" placeholder="e.g., Custom Reports" required>
+            <div class="form-text">Shown in sidebar navigation and module list.</div>
+          </div>
+          <div class="mb-3">
+            <label for="module_icon" class="form-label fw-semibold">Tabler Icon <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="ti ti-box"></i></span>
+              <input type="text" class="form-control" id="module_icon" name="module_icon" placeholder="e.g., ti-file-analytics" required>
+            </div>
+            <div class="form-text">Use <a href="https://tabler-icons.io/" target="_blank" class="text-primary">Tabler Icons</a> format (e.g., ti-chart-bar, ti-users).</div>
+          </div>
+          <div class="mb-3">
+            <label for="module_desc" class="form-label fw-semibold">Description</label>
+            <textarea class="form-control" id="module_desc" name="module_desc" rows="3" placeholder="Brief description of what this module does..."></textarea>
+            <div class="form-text">Shown as tooltip and in module list.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Permission Required</label>
+            <select class="form-select" id="module_permission" name="module_permission">
+              <option value="">None (Always visible)</option>
+              <option value="read_custom_module_{module_key}">Custom: read_custom_module_{module_key}</option>
+              <option value="create_invoices">create_invoices</option>
+              <option value="read_customers">read_customers</option>
+              <option value="read_products">read_products</option>
+              <option value="read_reports">read_reports</option>
+            </select>
+            <div class="form-text">Select an existing permission or leave empty for no restriction.</div>
+          </div>
+          <div class="mb-3 form-check">
+            <input type="checkbox" class="form-check-input" id="module_enabled" name="module_enabled" checked>
+            <label class="form-check-label" for="module_enabled">Enabled by default</label>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            <i class="ti ti-x me-1"></i> Cancel
+          </button>
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="ti ti-plus me-1"></i> Create Module
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 </script>

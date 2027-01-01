@@ -2751,6 +2751,10 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 						ob_start();
 						if (hasPermission('read_transactions') || hasPermission('read_accounting') || hasPermission('read_expenditures') || hasPermission('read_taxes') || hasPermission('read_settings')): ?>
 							<li class="submenu-open primary-module">
+								<h6 class="submenu-hdr d-flex align-items-center justify-content-between">
+									<span>Finance &amp; Accounting</span>
+									<?php if (!empty($is_free_user)): ?><span class="badge bg-warning text-dark fs-10" style="padding:2px 6px;" title="<?= $system_trial_days ?>-day introductory access"><i class="ti ti-lock me-1"></i><?= $system_trial_days ?>d Trial</span><?php endif; ?>
+								</h6>
 								<ul>
 									<?php if (hasPermission('read_transactions') || hasPermission('read_accounting')): ?>
 									<li><a href="<?= url('transactions') ?>" class="<?= (basename($_SERVER['PHP_SELF']) == 'transactions.php') ? 'active' : '' ?>"><i class="ti ti-arrows-exchange fs-16 me-2"></i><span>Ledger Transactions</span></a></li>
