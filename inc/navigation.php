@@ -3784,6 +3784,11 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 					checkSupport();
 					setInterval(checkSupport, 15000);
 				})();
+
+				// Quick Add Module Modal
+				function openQuickAddModuleModal() {
+					$('#quickAddModuleModal').modal('show');
+				}
 				</script>
 				<?php include_once __DIR__ . '/product-tour.php'; ?>
 				<?php include_once __DIR__ . '/upgrade_modal.php'; ?>
