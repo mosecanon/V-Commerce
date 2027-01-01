@@ -465,6 +465,7 @@ let themesettings = `
 			darkModeToggle.classList.remove('activate');
 			lightModeToggle.classList.add('activate');
 			localStorage.setItem('darkMode', 'enabled');
+			localStorage.setItem('theme', 'dark');
 		}
 	
 		function disableDarkMode() {
@@ -472,6 +473,7 @@ let themesettings = `
 			lightModeToggle.classList.remove('activate');
 			darkModeToggle.classList.add('activate');
 			localStorage.removeItem('darkMode');
+			localStorage.setItem('theme', 'light');
 		}
 	
 		 // Check if darkModeToggle and lightModeToggle exist before adding event listeners

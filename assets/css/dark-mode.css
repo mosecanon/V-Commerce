@@ -93,6 +93,30 @@
   color: var(--vc-text-muted) !important;
 }
 
+/* ---- SIDEBAR ADD MODULES CTA ---- */
+[data-theme="dark"] .sidebar-add-modules-visual {
+  border-color: rgba(255,255,255,0.12) !important;
+  background: linear-gradient(180deg, rgba(24, 38, 58, 0.95) 0%, rgba(15, 26, 42, 0.95) 100%) !important;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.25) !important;
+}
+[data-theme="dark"] .sidebar-add-modules-visual:hover {
+  box-shadow: 0 10px 24px rgba(23,111,184,0.35) !important;
+}
+[data-theme="dark"] .whats-new-indicator.sidebar-add-modules-badge {
+  color: #fff !important;
+  border-color: rgba(255,255,255,0.35) !important;
+  box-shadow: 0 2px 8px rgba(139,92,246,0.5), 0 0 0 1px rgba(255,255,255,0.2) inset !important;
+}
+[data-theme="dark"] .quick-add-module-btn {
+  color: #fff !important;
+}
+[data-theme="dark"] .quick-add-module-btn .icon-wrapper {
+  box-shadow: 0 4px 16px rgba(23,111,184,0.45) !important;
+}
+[data-theme="dark"] .sidebar-modules-cta {
+  border-color: rgba(255,255,255,0.12) !important;
+}
+
 [data-theme="dark"] .modern-profile .text-center.rounded.bg-light,
 [data-theme="dark"] .sidebar-header .text-center.rounded.bg-light {
   background-color: var(--vc-surface-2) !important;

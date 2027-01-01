@@ -130,11 +130,11 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
     <link rel="stylesheet" href="<?= $base_url ?>assets/plugins/tabler-icons/tabler-icons.min.css">
     <link rel="stylesheet" href="<?= $base_url ?>assets/plugins/jvectormap/jquery-jvectormap-2.0.5.css">
     <link rel="stylesheet" href="<?= $base_url ?>assets/plugins/@simonwep/pickr/themes/nano.min.css">
-    <link rel="stylesheet" href="<?= $base_url ?>assets/css/style.css">
+    <link rel="stylesheet" href="<?= $base_url ?>assets/css/style.css?v=20270101-ctafix">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 	<link rel="stylesheet" href="<?= $base_url ?>assets/plugins/quill/quill.snow.css">
-    <link rel="stylesheet" href="<?= $base_url ?>assets/css/dark-mode.css?v=20261208-darkfix1">
+    <link rel="stylesheet" href="<?= $base_url ?>assets/css/dark-mode.css?v=20270101-ctafix">
 		<!-- Mobile CSS-->
 		<link rel="stylesheet" href="<?= $base_url ?>assets/plugins/intltelinput/css/intlTelInput.css">
     	<link rel="stylesheet" href="<?= $base_url ?>assets/plugins/intltelinput/css/demo.css">
@@ -2984,7 +2984,7 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 								}
 							}
 						?>
-						<li class="submenu-open mt-3 pt-2 position-relative sidebar-modules-cta" style="border-top: 1px dashed rgba(0,0,0,0.12);">
+						<li class="submenu-open mt-3 pt-2 position-relative sidebar-modules-cta">
 								<h6 class="submenu-hdr d-flex align-items-center justify-content-between text-muted mb-2">
 									<span>Other Modules</span>
 								</h6>
@@ -3077,23 +3077,23 @@ $base_url = defined('BASE_URL') ? BASE_URL : ($protocol . $_SERVER['HTTP_HOST'] 
 
 				// Dark Mode Toggle
 				function toggleDarkMode() {
-					var body = document.body;
+					var html = document.documentElement;
 					var icon = document.getElementById("darkModeIcon");
-					var isDark = body.getAttribute("data-theme") === "dark";
+					var isDark = html.getAttribute("data-theme") === "dark";
 					if (isDark) {
-						body.removeAttribute("data-theme");
+						html.removeAttribute("data-theme");
 						if (icon) icon.className = "ti ti-moon";
-						localStorage.setItem("vcommerce_theme", "light");
+						localStorage.setItem("theme", "light");
 					} else {
-						body.setAttribute("data-theme", "dark");
+						html.setAttribute("data-theme", "dark");
 						if (icon) icon.className = "ti ti-sun";
-						localStorage.setItem("vcommerce_theme", "dark");
+						localStorage.setItem("theme", "dark");
 					}
 				}
 				(function() {
-					var theme = localStorage.getItem("vcommerce_theme");
+					var theme = localStorage.getItem("theme");
 					if (theme === "dark") {
-						document.body.setAttribute("data-theme", "dark");
+						document.documentElement.setAttribute("data-theme", "dark");
 						var icon = document.getElementById("darkModeIcon");
 						if (icon) icon.className = "ti ti-sun";
 					}

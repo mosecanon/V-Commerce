@@ -836,7 +836,7 @@ $(document).ready(function(){
 	if($('.toggle-switch').length > 0) {
 		const toggleSwitch = document.querySelector('.toggle-switch input[type="checkbox"]');
 		const currentTheme = localStorage.getItem('theme');
-		var app = document.getElementsByTagName("BODY")[0];
+		var app = document.documentElement;
 
 		if (currentTheme) {
 			app.setAttribute('data-theme', currentTheme);
@@ -860,11 +860,11 @@ $(document).ready(function(){
 		toggleSwitch.addEventListener('change', switchTheme, false);	
 	}
 	
-	if(window.location.hash == "#LightMode"){
+	if(window.location.hash == "#DarkMode"){
 		localStorage.setItem('theme', 'dark');
 	}
 	else {
-		if(window.location.hash == "#DarkMode"){
+		if(window.location.hash == "#LightMode"){
 			localStorage.setItem('theme', 'light');
 		}
 	}
